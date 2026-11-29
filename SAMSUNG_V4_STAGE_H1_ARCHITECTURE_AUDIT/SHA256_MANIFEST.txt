@@ -1,0 +1,105 @@
+SAMSUNG V4 — STAGE H.1 — SHA256 MANIFEST
+========================================
+
+Дата: 2026-11-29. Этап: READ-ONLY ARCHITECTURE AUDIT (изменений кода нет).
+Формат: sha256sum (SHA-256 hex, два пробела, имя файла).
+
+ЧАСТЬ 1. ФАЙЛЫ ПОСТАВКИ (папка SAMSUNG_V4_STAGE_H1_ARCHITECTURE_AUDIT)
+----------------------------------------------------------------------
+
+bdc3278303c8b050a99fecd49537f1a39fdbd050888eed55f4928164459c4d01  README_STAGE_H1.md
+27ca756132ad5fb8bcea40f25325203b9b2f35ebccc909cae23b84ad33367351  CURRENT_PARAMETER_INVENTORY.md
+50a10666999ca925f8fa1ad2b25e323ca7d7b6b1689cef08c07348171b77bb16  STRATEGY_ARCHITECTURE_PROPOSAL.md
+271e42d736d347dbea83560e575ef051b59b10c7e2de2ed60914a561648a9b6e  USER_STRATEGY_SWITCHING_DESIGN.md
+446b4afe142773de61530244bf647abaa2441de7d45b6f726addf59c1b3dc8ec  STRATEGY_RUNTIME_CONTRACT.md
+fdbaedfcfe9225a78f14b28a1a54096a8702b37789900f5646c9bf7bbbd45991  RESEARCH_ENGINE_COMPATIBILITY.md
+3a4fb68018f04406b2acf347aff42a57fb1b7a2330083f1df92b473b86c9cd8b  RESEARCH_IDENTITY_DESIGN.md
+d89751a106e76214938e163335b962540ddfc21815a2de708bc6f9832c5bd2c5  SAFETY_AND_REGRESSION_REQUIREMENTS.md
+9d28b5137a4bd80aeece5d27dbb00134579b3197131080e901c26a5b51c49ad9  IMPLEMENTATION_ROADMAP.md
+a097b81024412e0398008ffc11f9f68630155fb5732254771023db4d69c32dee  BLOCKERS_AND_OPEN_QUESTIONS.md
+a8aa76953cd678a0d0a47b775112a9ddd445edb9263ace6d22f552a66681e093  NO_CHANGES_PROOF.txt
+(этот SHA256_MANIFEST.txt собственный хеш не содержит)
+
+ЧАСТЬ 2. ЗАФИКСИРОВАННЫЕ ЯКОРЯ ИСТОЧНИКОВ
+-----------------------------------------
+
+GitHub main HEAD:                 674182f729aecfc9157900c69bf57ed9148d37b4 (commit)
+GitHub main HEAD tree:            ff89b765485633ee086b0ffa4e647c394ea6bcef
+Принятый candidate через G.2
+  (локальный tree-hash снимка):   301c66d2db0425546ada339494986c312d281a7b
+baseline:                         884cefd6f12a99f6adc14b5ed4c9eeda21d32e04
+Stage A.2.1:                      103d22d34d483fbb7179d1fef07dd0e24b51dfcd
+Stage B.1:                        e413c5bd6bdec436ffd7aeece4c28b5e969c6306
+Stage C.1:                        ee5080828dc71af5091d172568c7f6072c91196a
+Stage E.1:                        b6bcc5bc1e49a753d5903884b3d446471d7073d0
+Stage F:                          7ab2b360388535914a9e3206890860d67dd17fb8
+Stage G:                          bfe8f54ee19c69a94d5b126c9e166ee8e467a8fd
+
+ЧАСТЬ 3. ИЗУЧЕННЫЕ ФАЙЛЫ CANDIDATE (состояние через G.2; БЕЗ ИЗМЕНЕНИЙ)
+----------------------------------------------------------------------
+
+6c4df6e4768b31b78e1daa1cbbe0e2961d5de68918f5856888e2c1be8422afae  config.py
+43906866a226aabae0fff266dde77d88345ae27f87b0948689929aa37171537f  strategy.py
+94330280e6c64c84aad8c75f1c4bd2099624b8b477e4e7682646ad266b33d3ee  strategy_api.py
+871d41fa29aa2670f7926c29d5ce19fbe108bedabd7379f795510321b86bb06c  strategy_contracts.py
+e2f2b981db1b0f978aa9cba6e2f213f3074cb6078e85052d02f419376740ef0d  strategy_state.py
+7f25b4ef4bf9f2f9b90507caf7b4ff53a20b95f987c337bbf3d95496bcd22d66  strategy_risk.py
+1d60714016362d5525d0fa0cdef1706df24bbb9ccd2390bcfd5e19f072b88faf  engine_config.py
+0e77b0e25f773650c5a43b5d7bd72527e10fe82bd3c985282445cc51c65c2688  attribution.py
+d1c72c2ee09dc877803661c25028442413ffc13b2b9168efa59f99255e5982b8  risk_manager.py
+b2e63fdd386ecb9075a78310c4022ed281f793f248006531990ff174e0df725d  execution.py
+6db12eb1da4434fba2bb9997a676b86b7431b67bb0f9ae1e85b56db11d8341c9  screener.py
+549ab619bf05aa3d5e25ca40eea7444ddf4bb7bf0c4fb95e28443f9658c9380b  main.py
+c4e86d83a1b3202838e413f52dbb425d2a272363534ae740a36afd38ab52fbca  engine.json
+63f7b53d264fba6172f2d1d7b8366b59ceebfa63c2e3cbe537f83ca8b7cd1f61  strategies/__init__.py
+b4e33d0f30b6c0c71f5c6aecf5678031be7c1800e6e2ffd230cd634f0a3caa63  strategies/legacy_samsung_v4/__init__.py
+86d5f7cc758145a84d3e7b9d05bd882b143af0c62992981fc36c2064c2a547a3  strategies/legacy_samsung_v4/profiles.py
+85186339c39a7ac89720139dcf5d8918b31d1db63b38231e18a7f4dd70bd701d  strategies/legacy_samsung_v4/schema.py
+21561b0d39e2fd8f6b8c044a974ce22a86ceb8acd4dec207578c330cc710a1de  strategies/legacy_samsung_v4/strategy.py
+dc77bd7de95fbda6420ac5c38f71193ebdc108bb45386936aef278360679acb6  strategies/legacy_samsung_v4/params.json
+10160c1d997cfde2754d81d315b27e082a4de1c288b2d825dfb8e7c7e8fd7c52  strategy_profiles/__init__.py
+f1ee795a1b478b07d1190189961d5a459889b97d960dc090d5374bd30554e383  strategy_profiles/manifest.py
+ccfebbb2fc934647df96730c0b17c053ab0bc6d9f41bf00d3fff6d03aa0bc868  strategy_profiles/models.py
+89c444e73cc5013ddb8cf47c9d62b7a0fe87ba7925e4c2640197c222523bce85  strategy_profiles/registry.py
+91b74b62ddcde51cad24ab4a40ca7242180834719bd856900b9595055c4f5e20  strategy_profiles/resolver.py
+2dc88e4c2cb2b54f762a6fa5bb60b340b6aa3e994ad7c31d62f494efea306e6a  strategy_profiles/validation.py
+73de9c3e3bca48cc37f19bda3f8b4775ac869023a9edd65946aa14f84403bfd0  historical_engine/__init__.py
+1959fb9b10476741bf2695ad60f1e06670a698b2ecb3bb27c47fd8b140c768d5  historical_engine/calendar.py
+ff4445cfade91b7bdecf5237ce1a1efe5aae0c0969049091ed9e62f48ca899e1  historical_engine/data_feed.py
+00d9601dcd2f4348d55fe066fa3b466b31dc85631fab0a062b7c5cb706aaec3b  historical_engine/engine.py
+5392eba3701ee6993cee91d9d3dd22146a7b23c446b6af084a3c1104c7c89a54  historical_engine/event_engine.py
+aeaafa31f343dbef0fc987439a885a92817c039cd28fdf85b252c94416dd63da  historical_engine/execution.py
+a9cba109cc378607f4d7493532533bce600ae9668e6682af9392014bc3d1e026  historical_engine/ledger.py
+31d767c4db454af0fef2cfd82a76bc9781fcd1fe64025cc31ac3b95f345c70fe  historical_engine/models.py
+ba956324c5206227243f109e269705ae97bb9948bff25e30a7d4ccca5c4a4034  historical_engine/report.py
+467899281f4d111e615edd79ea0e8b364794d91477b4a3d444962bbd181e7d91  historical_engine/risk_integration.py
+79ad78b75f5e962c9c07d9d5d88758d85d138fd7068ffafaeda4c3a5fe9cf3a6  historical_engine/strategy_runner.py
+9c2e1fc737310e81caeabf1118ecd302ccf3af6f3fb1d29349ed30a23034f93c  research/__init__.py
+0c9846c21bfa73e125bd373a8e9af2f4f13d9aa3145709737655b9bb653e8b5c  research/identity_sidecar.py
+35dd567b6b345db486467e476a4cf2fd84bc6b9c68c76fd7624f65b9e0e823af  research/run_adapter.py
+3a43022d2b2610287c45b257aea0488869b4dd4f479ddec909142b92bf4f6ee1  research/run_spec.py
+9102aae43f0333f91f3d023faec6cf10e17de019a93ec68f6e35b51a6972d1ed  research/validation.py
+
+Контроль G.2: хеши research/run_adapter.py и research/run_spec.py
+совпадают с файлами принятого пакета Samsung_V4_STAGE_G2 побитно.
+
+ЧАСТЬ 4. ИЗУЧЕННЫЕ ДОКУМЕНТЫ ПРЕДЫДУЩИХ ЭТАПОВ (БЕЗ ИЗМЕНЕНИЙ)
+--------------------------------------------------------------
+
+bf574cc3571a0abf2701d0354ae32cc3a9d2bccf8784b64d6c5ef1c1ff5b99c9  Samsung_V4_STAGE_G1/FULL_PARAMETER_INVENTORY.md
+efc55ed9baceec1885c2e12301ba1ab99afe41ce1877baa54bf82db72a3f8b0a  Samsung_V4_STAGE_G1/RECOMMENDED_ARCHITECTURE.md
+e9638323b737275fc3ee4abf02eba2132713a07bc2545fd9af4c17c95011f611  Samsung_V4_STAGE_G1/INTEGRATION_GAP_ANALYSIS.md
+7dfd42cecdf47c89a7a3a31c84f96623300ec14c722812c915be98929cc747ad  Samsung_V4_STAGE_G1/STAGE_H_READINESS.md
+e9e8ab152515e888a2b66e62e2da88568b5eefe5253482b994929ae1d51acab5  Samsung_V4_STAGE_G1/ENTRY_PARAMETER_AUDIT.md
+932720554e4bd20169bdd87dcfc54f6025504a4cacd983af45dc183457dfc099  Samsung_V4_STAGE_G1/EXIT_RISK_EXECUTION_AUDIT.md
+7470a4fdb68f01fde98c2f9b4ddaeab9bddda7f05e8b6e2f9be2a4ea1df96947  Samsung_V4_STAGE_G1/ARCHITECTURE_OPTIONS.md
+a53b4a7e1ba2861f235b035bb18b44ec23fb496cc1281af838f6bcccd6864474  Samsung_V4_STAGE_G1/STAGE_G_TO_STAGE_E_FLOW.md
+70d1f9c671cc003136bcb905387aa41314db4ce7bab16a932cc8a54285c197cf  Samsung_V4_STAGE_G/PROFILE_SWITCHING_DESIGN.md
+f729f629bed05fc6c387c5331b053b2b167c5ff92fe5bd6c2c46445763283167  Samsung_V4_STAGE_G/PARAMETER_INVENTORY.md
+0d3aa6c9be06f745851036dd833e14ab90a5af0a58dd63327cf25181b1d436c2  Samsung_V4_STAGE_G/PROFILE_SCHEMA.md
+dee809d2251a9673263b611232c335b0d2d3bd995579265d2df1cb709ee62f95  Samsung_V4_STAGE_G/README_STAGE_G.md
+6edee0475c3059ed775b69fcfa54c3e6a9e95f1b0ab44e70879efe277d95c60d  Samsung_V4_STAGE_G/ARCHITECTURE_AUDIT.md
+
+Документы Stage A/E изучались обзорно (README, архитектурные отчёты);
+детальные хеши не критичны для доказательств H.1 и не приводятся —
+все утверждения о коде опираются на файлы ЧАСТИ 3.

@@ -1,0 +1,168 @@
+SAMSUNG V4 — STAGE H.1 — NO CHANGES PROOF
+==========================================
+
+Этап: USER-DEFINED STRATEGY ARCHITECTURE & PARAMETER SWITCHING AUDIT
+Тип: READ-ONLY ARCHITECTURE AUDIT (ТЗ H.1 §6: изменение исходного кода
+запрещено). Дата выполнения: 2026-11-29.
+
+1. ЗАФИКСИРОВАННОЕ СОСТОЯНИЕ ИСТОЧНИКОВ
+---------------------------------------
+
+GitHub-репозиторий cristal-hub/Samsung-V4-BASELINE, локальный клон:
+
+  HEAD:    674182f729aecfc9157900c69bf57ed9148d37b4
+  tree:    ff89b765485633ee086b0ffa4e647c394ea6bcef
+  subject: "Add files via upload" (2026-11-29 13:45:47 +03:00)
+  git status --porcelain после завершения аудита: 0 строк (чисто)
+  git diff HEAD --stat: пусто
+
+ВЕТКА ИСТОРИИ КЛОНА (git log --oneline, фрагмент):
+  674182f  G.1 (HEAD)
+  c2b6329, 8668b40, 495478f, bfe8f54  G
+  7ab2b36  F
+  b6bcc5b  E.1
+  ee50808  C.1
+  e413c5b  B.1
+  884cefd  baseline (начальный)
+
+Точные значения:
+  HEAD commit = 674182f729aecfc9157900c69bf57ed9148d37b4
+  HEAD tree   = ff89b765485633ee086b0ffa4e647c394ea6bcef
+
+ПРИНЯТЫЙ STAGE G.2: пакет Samsung_V4_STAGE_G2 (ZIP-поставка). Контроль
+побитового совпадения с изученным деревом candidate:
+  research/run_adapter.py     35dd567b6b345db486467e476a4cf2fd84bc6b9c68c76fd7624f65b9e0e823af
+  research/run_spec.py        3a43022d2b2610287c45b257aea0488869b4dd4f479ddec909142b92bf4f6ee1
+(хеши пакета G.2 == хеши файлов в изученном дереве — совпадение).
+
+ПОЛНОЕ ЛОКАЛЬНОЕ СОСТОЯНИЕ ПРИНЯТОГО CANDIDATE (через G.2):
+  tree-hash локального снимка (git write-tree по временному индексу,
+  без коммита, без изменений файлов) =
+  301c66d2db0425546ada339494986c312d281a7b
+
+ЗАМЕЧАНИЕ О ПОЛНОТЕ GITHUB-ДЕРЕВА: дерево коммита 674182f НЕ содержит
+часть файлов candidate (historical_engine/, strategies/,
+strategy_profiles/, research/, engine_config.py, strategy_risk.py и др.
+— следствие загрузки через web-UI «Add files via upload»). Поэтому
+изучение проводилось по локальным принятым пакетам этапов
+(work/stage_g2_work/repo/Samsung_V4_STAGE_* + полный локальный снимок
+candidate через G.2). Это ограничение источника, не изменение.
+
+2. ЧТО БЫЛО ИЗУЧЕНО (реальные исходники, не только README)
+----------------------------------------------------------
+
+Исходный код candidate (состояние через G.2; полный список хешей —
+SHA256_MANIFEST.txt):
+
+  config.py                            (полностью, 162 строки)
+  strategy.py                          (полностью, 465)
+  strategy_api.py                      (ключевые блоки: контракт, ParamSpec,
+                                        config_hash, EntrySignalInput, Signal,
+                                        Strategy ABC)
+  strategy_contracts.py                (структура: Entry/ExitEvaluation, merge,
+                                        coordinator, price gate)
+  strategy_state.py                    (структура: StateStore, ключи, ошибки,
+                                        manager)
+  strategy_risk.py                     (RiskPolicy, политика хеша, сайзинг —
+                                        ключевые блоки)
+  engine_config.py                     (полностью, 320)
+  attribution.py                       (контекст атрибуции — обзор)
+  risk_manager.py                      (полностью, 262)
+  execution.py                         (зоны config-параметров, BE/TRAIL,
+                                        модельные механики — обзор+точки)
+  screener.py                          (config-потребители)
+  main.py                              (точки стратегии/риска: get_signal,
+                                        calculate_position_size,
+                                        calculate_sl_tp, BE_TRAIL-гейты)
+  engine.json                          (полностью)
+  strategies/__init__.py               (полностью — реестр)
+  strategies/legacy_samsung_v4/*       (полностью: __init__, profiles, schema,
+                                        strategy, params.json)
+  strategy_profiles/*                  (полностью: __init__, manifest, models,
+                                        registry, resolver, validation)
+  historical_engine/*                  (полностью: engine, event_engine,
+                                        strategy_runner, data_feed; ключевые
+                                        блоки: models, execution, report,
+                                        risk_integration, calendar — обзор)
+  research/*                           (полностью: __init__, run_spec,
+                                        run_adapter, identity_sidecar,
+                                        validation)
+  tests/                               (перечень; детально — 4 research-теста
+                                        G.2: имена сценариев)
+
+Документы предыдущих этапов (фактические файлы):
+  Samsung_V4_STAGE_A/*  (README, отчёты — обзорно)
+  Samsung_V4_STAGE_E/*  (README, ARCHITECTURE_REPORT, DEPENDENCY_MAP — обзорно)
+  Samsung_V4_STAGE_G/   (README, PARAMETER_INVENTORY, PROFILE_SCHEMA,
+                         PROFILE_SWITCHING_DESIGN, ARCHITECTURE_AUDIT)
+  Samsung_V4_STAGE_G1/  (README, FULL_PARAMETER_INVENTORY,
+                         ENTRY_PARAMETER_AUDIT, EXIT_RISK_EXECUTION_AUDIT,
+                         INTEGRATION_GAP_ANALYSIS, ARCHITECTURE_OPTIONS,
+                         RECOMMENDED_ARCHITECTURE, STAGE_G_TO_STAGE_E_FLOW,
+                         STAGE_H_READINESS)
+  Samsung_V4_STAGE_G2/  (README, ARCHITECTURE, RESEARCH_RUN_SPEC,
+                         ADX_HYSTERESIS_AUDIT, IDENTITY_DESIGN, TEST_RESULTS)
+
+Перекрёстная верификация: ссылки FULL_PARAMETER_INVENTORY.md (G.1)
+проверены по фактическим строкам кода; подтверждены (config.py:26-131,
+strategy.py:32-465, risk_manager.py:91-244, execution.py:187-964,
+screener.py:197, engine_config.py:64, strategy_profiles/models.py:59-82,
+validation.py:77-147, historical_engine/models.py:404-417, resolver.py:123-127,
+report.py:155-184, run_adapter.py:97-341 и др.). Расхождений не найдено.
+
+3. ДОКАЗАТЕЛЬСТВА ОТСУТСТВИЯ ИЗМЕНЕНИЙ
+--------------------------------------
+
+3.1. Клон репозитория: до и после аудита git status --porcelain = 0
+     строк; HEAD не сместился (674182f…).
+3.2. Изучение велось через ОТДЕЛЬНУЮ read-only копию
+     (stage_h1_ref, права dr-xr-xr-x на всё дерево), созданную КОПИЕЙ
+     принятого снимка; сама копия защищена от записи на уровне ФС.
+3.3. Все файлы, созданные на этапе H.1, находятся ТОЛЬКО в папке
+     поставки SAMSUNG_V4_STAGE_H1_ARCHITECTURE_AUDIT (12 файлов) и во
+     временной рабочей области (/home/z/my-project/work/stage_h1_ref —
+     копия-эталон). Ни один файл внутри клона репозитория, пакетов
+     Stage A–G.2 или candidate не создавался и не изменялся.
+3.4. Контрольные SHA-256 ключевых принятых файлов вычислены и внесены в
+     SHA256_MANIFEST.txt; значения совпадают с побайтовой копией
+     пакета G.2 (research/*) и с деревом принятого candidate.
+3.5. Скан торговой логики: не проводилось НИКАКИХ правок
+     strategy.py/strategies/historical_engine/research — подтверждается
+     п.3.1-3.4 (механизм ФС read-only).
+
+4. СЕТЬ / БРОКЕР / РЕЖИМЫ
+-------------------------
+
+* На этапе H.1 не добавлялось НИКАКОГО кода (документы только) —
+  сетевые/брокерские возможности не могли быть добавлены по определению.
+* Окружение аудита — офлайн-чтение локальных файлов; никаких запросов
+  к брокеру/торговым системам; никаких загрузок исторических данных.
+* GitHub не изменялся: никаких commit/push/branch/PR не выполнялось
+  (локальный клон только читался).
+
+5. ЧЕСТНЫЕ ЗАЯВЛЕНИЯ (ТЗ H.1 §8)
+--------------------------------
+
+* Тесты pytest НА ЭТОМ ЭТАПЕ НЕ ЗАПУСКАЛИСЬ: изменений кода нет,
+  запускать нечего. Все проверки — статические (чтение кода, grep,
+  SHA-256, git). Ничего не заявляется о прогоне тестов.
+* Выводы о поведении кода основаны на чтении исходников и на принятых
+  TEST_RESULTS предыдущих этапов (E/E.1/F/G/G.1/G.2); собственные
+  динамические эксперименты на этапе H.1 не проводились.
+* ADX-поведение legacy-стратегий не исправлялось и не тестируется —
+  не является целью этапа (ТЗ §6).
+* Параметры в CURRENT_PARAMETER_INVENTORY.md не «придуманы»: каждый
+  элемент имеет фактическое место в коде (файл:строки); параметры,
+  отсутствующие в исходниках (спред-фильтр, частичная фиксация, выход
+  по времени, MACD/EMA и др.), явно помечены как ОТСУТСТВУЮЩИЕ.
+* Полное дерево GitHub-HEAD неполно (см. §1) — изучение вёлось по
+  локальным принятым пакетам; это ограничение зафиксировано открыто.
+
+6. ИТОГ
+-------
+
+READ ONLY BASELINE: СОБЛЮДЕНО (0 изменений, доказательства §3).
+RESEARCH ONLY / VIRTUAL EXECUTION ONLY / NO LIVE ORDERS / NO REAL MONEY:
+СОБЛЮДЕНО (офлайн-аудит документов, §4).
+Торговая логика, Stage A–G, G.1–G.2, candidate: НЕ ИЗМЕНЕНЫ.
+Сеть/брокер: НЕ ДОБАВЛЕНЫ.
