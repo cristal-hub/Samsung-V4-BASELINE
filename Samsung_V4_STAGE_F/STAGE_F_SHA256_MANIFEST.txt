@@ -1,33 +1,37 @@
-STAGE F — SHA-256 MANIFEST ПОСТАВКИ
+STAGE F — SHA-256 MANIFEST ПОСТАВКИ (редакция 2 — корректировки
+архитектурного аудита; добавлены два полных pytest-лога)
 
 Формат: SHA-256  относительный_путь (внутри Samsung_V4_STAGE_F).
 Сам файл манифеста в перечне НЕ участвует (собственный хеш
 не может совпадать сам с собой); целостность манифеста —
 контроль сверкой содержимого архива.
 Поставка: Samsung_V4_STAGE_F — HISTORICAL ENGINE INTEGRATION &
-PARITY VALIDATION (аудит + parity-матрица + 50 детерминированных
-тестов). Программный код принятых этапов (Stage A–D, Stage E,
-Stage E.1) в поставку не входит и НЕ изменялся:
+PARITY VALIDATION (аудит + parity-матрица 4 статусов + 53
+детерминированных теста, включая отказ SHORT; полные pytest-логи
+на Python 3.12.16 и 3.11.6). Программный код принятых этапов
+(Stage A–D, Stage E, Stage E.1) в поставку не входит и НЕ изменялся:
 199 файлов принятого дерева проверены SHA-256 — 0 нарушений
 (см. STAGE_F_NO_CHANGES_ABCE1_PROOF.txt).
 
 Источник: HEAD b6bcc5bc1e49a753d5903884b3d446471d7073d0,
 branch main, https://github.com/cristal-hub/Samsung-V4-BASELINE.
 
-ee0171c2f799de99b5985f59b211a32380853c8195b292cfc5a3de0a5cd53fb8  README_STAGE_F.md
-0851b7af9f6fc3f4490ad4fe29f685bf672db3a8e2333c3b18a8f0959be32c42  STAGE_F_ARCHITECTURE_AUDIT.md
-549656f2a72bf5f901c871181facbc43ebdf2f7ef8ea7ec93d32f239952adf78  STAGE_F_KNOWN_LIMITATIONS.md
+ab31a8cb58b76ba548ebbdefdc1c6fd5f415ebb4c29a3423408270d739f85465  README_STAGE_F.md
+091d2319d00ffe691207cb96934bfce415056cb4a4371cd7695700ed4c6019ab  STAGE_F_ARCHITECTURE_AUDIT.md
+9035e38b287b87a8969a44e4415e4c7182a1de986c1ba902841e00921cd67faf  STAGE_F_KNOWN_LIMITATIONS.md
 f638ed8048af8101016f61a102cf835580dbbe15abed59fbafbdeaa9c7eed474  STAGE_F_LOOKAHEAD_AUDIT.md
-b0d5f0461bea520fc7b44f451e2ed669e56219b27f255dd5cd3a6ce8258b9ac9  STAGE_F_NO_CHANGES_ABCE1_PROOF.txt
-9ff48c9cbbcb2513d775c139a335fb66bbf303f197ebb5b7a63a5dd509212245  STAGE_F_NO_LIVE_NO_NETWORK_PROOF.txt
-4ea526256c6393d03350f57b7f3c6295d88e38c69b67e5955776aa1f7ef5227f  STAGE_F_PARAMETER_INVENTORY.md
-0091608a2e30cef69a1c91ad404d3c97e59d1ba41b85659a098a7b24a2a9b809  STAGE_F_PARITY_MATRIX.md
+025efe5423b304bb05732dc5df1257f454a51fddc02f6c4043bec01d54310d62  STAGE_F_NO_CHANGES_ABCE1_PROOF.txt
+5a495bf75ff0d932d7c08f16edbc8b6e5e94198a26a44bbcb836463601c6f4f0  STAGE_F_NO_LIVE_NO_NETWORK_PROOF.txt
+7ffa0d381c6b5a7d58d4a3b7cdcdc8488364a7afc35d3d51c0f013872901a489  STAGE_F_PARAMETER_INVENTORY.md
+68e6c401d3195c9245f50b28d331c7d2e64e139a04013ee423decaa71c06b881  STAGE_F_PARITY_MATRIX.md
+52cf73dfe4b0fe2bfee47701b3b545481c315c57984f7fe119a9afb0f2be3625  STAGE_F_PYTEST_CANONICAL_LOG.txt
+a4b59c2d83281534564b2afc35fd6501d5c3c3482b44b0ca95c3cedcb32fe2e7  STAGE_F_PYTEST_FULL_LOG.txt
 99a8c15e42eb2c93c28b14bcbb995acb43720cd8eab163c093f9e107878929a7  STAGE_F_REPORTING_AUDIT.md
-dfc3cd5c8f801df4208a023d335e63d39b66c3a5038300e4ad8e24e9e9ffed02  STAGE_F_TEST_RESULTS.txt
+e8d8f10d9293928b99294be0f80ba3d65ccf5df6f05bec3301019b88d26707e6  STAGE_F_TEST_RESULTS.txt
 f5c89fc453aa58c8ddf4f0809166f740f7f61144256bcd5ae8cb18ce07a258a5  candidate/tests/test_stage_f_lookahead_audit.py
-90a36cd81e48309b813cf8c723d5507db4d570cd6570a655511051e48fc611e9  candidate/tests/test_stage_f_parity_scenarios.py
+2ed0a223f789df8aa3a651e8325ba80acfd5e930d818de6502929bfffea0fbfb  candidate/tests/test_stage_f_parity_scenarios.py
 67313aa663ec8585a51f9d94125a3365fa9a1a62b24d35db1c9e1928e01334e0  candidate/tests/test_stage_f_reporting_audit.py
 94c586c63d6570fe974b3c521d8505cde898d6a00fee0569003bacd8882dbfd8  candidate/tests/test_stage_f_reproducibility.py
 
-Перечислено файлов (без манифеста): 14
-Всего файлов в поставке: 15
+Перечислено файлов (без манифеста): 16
+Всего файлов в поставке: 17

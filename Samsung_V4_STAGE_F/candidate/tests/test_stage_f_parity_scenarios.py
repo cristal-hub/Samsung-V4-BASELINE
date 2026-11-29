@@ -35,10 +35,17 @@
 #   15 Отсутствующие свечи / неполные данные (REPORT/STRICT, календарь)
 #   16 Повторный запуск одного сценария — идентичный результат
 #
+#   Дополнение (архитектурный аудит Stage F): 17a/17b/17c — SHORT-вход
+#   НЕ поддерживается движком (отказ подтверждён на уровнях контракта
+#   Stage A, сайзинга Stage D и интеграции движка). Сценарий 02 (SELL
+#   без позиции) НЕ является тестом SHORT-входа.
+#
 # Offline only; никакой сети, брокера, Sandbox/LIVE, FORCE_TRADE.
 
 from __future__ import annotations
 
+import re
+from dataclasses import fields
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Mapping, Optional, Tuple
 
@@ -924,3 +931,79 @@ def test_facade_identical_to_direct_composition():
     facade = run_scenario_facade(candles, {0: "BUY"})
     assert composed["report_sha256"] == facade["report_sha256"]
     assert composed == facade
+
+
+# ===========================================================================
+# Сценарий 17 (дополнение по итогам архитектурного аудита Stage F):
+# открытие SHORT НЕ поддерживается — отказ движка подтверждён.
+#
+# ВАЖНО: сценарий 02 (SELL без позиции) проверяет live-правило «SELL без
+# позиции — сделки нет» и НЕ является тестом попытки открытия SHORT:
+# SELL в контракте Stage A — направление сигнала ВЫХОДА из long-
+# позиции, а не запрос короткой позиции. Отказ SHORT доказывают:
+#   17a контракт Stage A не содержит направления SHORT (NOT SUPPORTED
+#       на уровне контракта: SignalDirection = BUY/SELL/HOLD);
+#   17b Stage D отклоняет сайзинг стороны SHORT (fail-closed:
+#       UNSUPPORTED_SIDE, объём не выдаётся);
+#   17c интеграция движка содержит ровно ОДНУ точку запроса сайзинга
+#       и она жёстко фиксирует сторону LONG (кодового пути SHORT-входа
+#       в движке не существует).
+# ===========================================================================
+
+def test_scenario_17a_short_absent_in_stage_a_contract():
+    # Контракт Stage A: направления сигнала BUY/SELL/HOLD; члена SHORT
+    # не существует — SHORT-вход невыразим в принятом контракте
+    # (документируется как NOT SUPPORTED, стратегия НЕ расширяется).
+    from strategy_api import SignalDirection
+    assert set(SignalDirection.__members__) == {"BUY", "SELL", "HOLD"}
+    assert not hasattr(SignalDirection, "SHORT")
+    # Единственный исполняемый движком вход — BUY (long-only).
+    # Позиция движка — OpenPosition без поля стороны (long-only по
+    # построению); это подтверждается структурой типа.
+    from historical_engine.ledger import OpenPosition
+    position_fields = {f.name for f in fields(OpenPosition)}
+    assert "side" not in position_fields
+    assert "direction" not in position_fields
+
+
+def test_scenario_17b_short_sizing_refused_by_stage_d():
+    # Принятый контракт Stage D: сторона SHORT отклоняется fail-closed
+    # (UNSUPPORTED_SIDE), объём НЕ выдаётся. Проверяется прямым вызовом
+    # ПРИНЯТОЙ функции calculate_position_size (повторная реализация
+    # не создаётся; те же фабрики, что в тестах Stage D).
+    from strategy_risk import (
+        REASON_SIDE_UNSUPPORTED_SHORT,
+        SUPPORTED_TRADE_SIDES,
+        SizingOutcome,
+        TradeSide,
+        calculate_position_size,
+    )
+    from tests.test_stage_d_strategy_risk import (
+        make_config,
+        make_input,
+        make_policy,
+    )
+    assert SUPPORTED_TRADE_SIDES == (TradeSide.LONG,)
+    config = make_config()
+    policy = make_policy(config)
+    result = calculate_position_size(
+        policy=policy, config=config,
+        sizing_input=make_input(config, side=TradeSide.SHORT))
+    assert result.outcome is SizingOutcome.UNSUPPORTED_SIDE
+    assert result.reason_code == REASON_SIDE_UNSUPPORTED_SHORT
+    assert result.quantity == 0
+    assert result.lot_count == 0
+    assert result.diagnostics["requested_side"] == "SHORT"
+    assert result.diagnostics["supported_sides"] == ["LONG"]
+
+
+def test_scenario_17c_engine_sizing_wired_long_only():
+    # Единственная точка запроса сайзинга в движке — RiskIntegration —
+    # жёстко передаёт стороне Stage D ТОЛЬКО TradeSide.LONG; ссылок на
+    # SHORT в коде интеграции нет (SHORT-вход architectural impossibility).
+    import inspect
+    from historical_engine import risk_integration
+    source = inspect.getsource(risk_integration)
+    wired_sides = re.findall(r"side\s*=\s*TradeSide\.\w+", source)
+    assert wired_sides == ["side=TradeSide.LONG"]
+    assert "TradeSide.SHORT" not in source

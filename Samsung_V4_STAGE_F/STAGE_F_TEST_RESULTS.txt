@@ -1,47 +1,111 @@
-STAGE F — РЕЗУЛЬТАТЫ ТЕСТОВ (HISTORICAL ENGINE INTEGRATION & PARITY
-VALIDATION)
+STAGE F — РЕЗУЛЬТАТЫ ТЕСТОВ (КОРРЕКТИРОВКА ПО ИТОГАМ АРХИТЕКТУРНОГО
+АУДИТА; HISTORICAL ENGINE INTEGRATION & PARITY VALIDATION)
 ====================================================================
 
 УСЛОВИЯ ПРОГОНА
   Полностью офлайн: синтетические данные, виртуальное исполнение,
   ни одного сетевого запроса / брокерского SDK / Sandbox / LIVE ордера
-  во время исполнения тестов. Клонирование репозиториев (фиксация
-  источников) выполнено ДО прогонов, только чтение.
+  во время исполнения тестов. Клонирование репозиториев и сборка
+  интерпретатора Python 3.11.6 выполнены ДО прогонов (сетевые операции
+  подготовки); сами прогоны pytest — локальные, офлайн.
 
-  Окружение: Python 3.12.16, pytest 9.0.2, pandas 2.2.3,
-  pandas-ta-classic 0.9.0 (requirements.txt; восстановлена перед
-  прогонами — см. KNOWN_LIMITATIONS §6; без неё 35 golden-тестов SKIP
-  и 9 тестов screener/strategy FAIL по заложенной схеме).
+  Окружение 1 (основное рабочее):
+    Python 3.12.16, pytest 9.0.2, pandas 2.2.3, pandas-ta-classic 0.9.0,
+    numpy 2.1.3, pytest-asyncio 1.3.0.
+  Окружение 2 (совместимость, Python 3.11.6):
+    Python 3.11.6 (собран из официального исходного tarball
+    python.org/ftp/python/3.11.6/Python-3.11.6.tgz, sha256
+    c049bf317e877cbf9fce8c3af902436774ecef5249a29d10984ca3a37f7f4736),
+    pytest 9.0.2, pandas 2.2.3, pandas-ta-classic 0.9.0, numpy 2.1.3,
+    pytest-asyncio 1.3.0 — те же версии, что в окружении 1.
 
-СЧЁТЧИКИ (python -m pytest из корня candidate)
-  КАНОНИЧЕСКИЙ (tests/):  1263 passed in 14.52s
-                          (= принятый baseline 1213 + 50 новых Stage F)
-  ПОЛНЫЙ (всё дерево):    1783 passed in 25.85s
-                          (= принятый baseline 1733 + 50 новых Stage F)
-  verbose-итог полного:  ============ 1783 passed in 28.08s ============
-  0 failed, 0 errors, 0 skipped.
+СЧЁТЧИКИ (полные реальные выводы — STAGE_F_PYTEST_CANONICAL_LOG.txt и
+STAGE_F_PYTEST_FULL_LOG.txt; каждый содержит оба прогона: Python 3.12.16
+и Python 3.11.6, с точными командами, версиями, итогами и exit code)
+  КАНОНИЧЕСКИЙ (tests/):  1266 passed, 0 failed, 0 errors, 0 skipped
+                          Python 3.12.16: 15.62s, exit code 0
+                          Python 3.11.6:   9.99s, exit code 0
+                          (= принятый baseline 1213 + 53 теста Stage F:
+                             50 первого раунда + 3 SHORT-теста корректировки)
+  ПОЛНЫЙ (всё дерево):    1786 passed, 0 failed, 0 errors, 0 skipped
+                          Python 3.12.16: 26.79s, exit code 0
+                          Python 3.11.6:  18.35s, exit code 0
+                          (= принятый baseline 1733 + 53)
+  Точные команды (из корня candidate):
+    python -m pytest tests -v   (канонический, verbose — окружение 1)
+    python -m pytest -v         (полный, verbose — окружение 1)
+    python -m pytest tests -q   (канонический — Python 3.11.6)
+    python -m pytest -q         (полный — Python 3.11.6)
 
-ОТДЕЛЬНЫЕ ГРУППЫ — точные команды и результаты
+СОВМЕСТИМОСТЬ С PYTHON 3.11.6 — ФАКТИЧЕСКИ ПРОВЕРЕНА (не декларация)
+  Python 3.11.6 — версия рабочего окружения Samsung V4. Интерпретатор
+  3.11.6 отсутствовал в песочнице (Debian trixie: системный Python
+  3.13.5, venv 3.12.16) — собран из официального исходного tarball
+  python.org (sha256 зафиксирован выше), зависимости установлены тех же
+  версий (pandas 2.2.3 / pandas-ta-classic 0.9.0 / pytest 9.0.2 /
+  numpy 2.1.3). Прогоны: канонический 1266 passed (exit 0), полный
+  1786 passed (exit 0), 0 skipped. КОД Stage F И ВСЕ ПРИНЯТЫЕ ЭТАПЫ
+  СОВМЕСТИМЫ С PYTHON 3.11.6 — ПОДТВЕРЖДЕНО ФАКТИЧЕСКИМИ ПРОГОНАМИ.
+  Baseline и зависимости НЕ менялись (pytest/pandas версии совпадают
+  с окружением 1; сборка 3.11.6 — вне репозитория, в work/py3116).
 
-  Новые тесты Stage F (50):
+ОТДЕЛЬНЫЕ ГРУППЫ — точные команды и результаты (Python 3.12.16)
+
+  Новые тесты Stage F (53):
     python -m pytest tests/test_stage_f_parity_scenarios.py -q
-      -> 21 passed in 0.43s   (16 сценариев §5 ТЗ + фасад + sub-сценарии)
+      -> 24 passed in 0.56s   (16 сценариев §5 ТЗ + фасад +
+                               17a/17b/17c — отказ SHORT)
     python -m pytest tests/test_stage_f_lookahead_audit.py -q
-      -> 10 passed in 0.39s   (§6 ТЗ)
+      -> 10 passed            (§6 ТЗ)
     python -m pytest tests/test_stage_f_reproducibility.py -q
-      -> 8 passed in 0.42s    (§7 ТЗ)
+      -> 8 passed             (§7 ТЗ)
     python -m pytest tests/test_stage_f_reporting_audit.py -q
-      -> 11 passed in 0.42s   (§9 ТЗ)
+      -> 11 passed            (§9 ТЗ)
 
-  Принятые группы (не изменились):
+  Принятые группы (не изменились; повторно подтверждены):
     Stage A–D (15 файлов test_stage_*, узкое определение):
       python -m pytest tests/test_stage_a_attribution.py …
                        tests/test_stage_d_strategy_risk.py -q
-      -> 799 passed in 5.92s
+      -> 799 passed in 5.64s
     Stage E + E.1 (8 файлов test_stage_e*/test_stage_e1*):
       python -m pytest tests/test_stage_e_data_feed.py …
                        tests/test_stage_e1_config_consistency.py -q
-      -> 163 passed in 3.96s
+      -> 163 passed in 3.82s
+
+LEGACY — ДОКАЗАТЕЛЬСТВО ИНТЕГРАЦИИ РЕАЛЬНОЙ LEGACY-СТРАТЕГИИ
+  (корректировка по аудиту: точный тест указан ниже; синтетическая
+  ScriptedSignalStrategy доказательством интеграции legacy НЕ является)
+
+  Тест:    test_legacy_samsung_v4_regression_config_backtest_deterministic
+  Файл:    tests/test_stage_e_integration.py (принятый Stage E)
+  Команда: python -m pytest \
+           tests/test_stage_e_integration.py::test_legacy_samsung_v4_regression_config_backtest_deterministic \
+           -v
+  Фактический результат: 1 passed in 3.03s (Python 3.12.16);
+                         1 passed (Python 3.11.6).
+  Что подтверждает: РЕАЛЬНАЯ legacy-стратегия LegacySamsungV4Strategy
+  (regression-адаптер Stage A над ОРИГИНАЛЬНЫМ StrategyManager:
+  strategies/legacy_samsung_v4/strategy.py импортирует baseline
+  strategy.py) исполняется в историческом движке (BacktestEngine) на
+  150 детерминированных свечах; два прогона дают ОДИНАКОВЫЙ
+  report_sha256 (детерминизм); каждая сделка несёт атрибуцию Stage D
+  (risk_policy_hash — 64 hex).
+  Дополнительные доказательства идентичности адаптера (Stage A, файл
+  tests/test_stage_a_legacy_adapter.py — весь файл 31 passed):
+    TestBridgeIdentity::test_adapter_equals_direct_legacy_call
+      — выход адаптера == прямой вызов StrategyManager
+      (параметризовано 3 профиля: SANDBOX_TEST/TECH_CHECK/CONSERVATIVE);
+    TestG1GoldenSignals::test_g1_signal_matches_golden — 17 fixture×
+      profile комбинаций против записанного эталона
+      tests/fixtures/legacy_golden_signals.json (реальные индикаторы
+      pandas_ta_classic);
+    TestG1GoldenSignals::test_g1_real_buy_and_sell_are_fired — 1 passed.
+  Замечание: детерминированные сценарии Stage F (§5) используют
+  контрактные стратегии ScriptedSignalStrategy по дизайну — для
+  ЛИТЕРАЛЬНЫХ ожиданий без зависимости от pandas_ta; их паритет
+  проверяет механику ДВИЖКА, а не интеграцию legacy-стратегии.
+  Интеграция legacy подтверждается ТОЛЬКО приведённым выше тестом
+  Stage E (см. KNOWN_LIMITATIONS §8, ARCHITECTURE_AUDIT §3).
 
 ДЕТАЛИ 16 ОБЯЗАТЕЛЬНЫХ СЦЕНАРИЕВ §5 ТЗ (файл test_stage_f_parity_scenarios.py)
   Все сценарии — ЗАРАНЕЕ заданные свечи и ЛИТЕРАЛЬНЫЕ ожидаемые
@@ -56,6 +120,8 @@ VALIDATION)
 
   1  Открытие LONG .................................... PASS (test_scenario_01)
   2  SELL без позиции — сделки нет .................... PASS (test_scenario_02)
+       (аннотация аудита: это live-правило «SELL без позиции
+       игнорируется»; тестом открытия SHORT оно НЕ является)
   3  Нет сигнала — нет сделки ......................... PASS (test_scenario_03)
   4  Исполнение на следующем Open ..................... PASS (test_scenario_04)
   5  Закрытие по Stop Loss ............................ PASS (test_scenario_05)
@@ -73,17 +139,33 @@ VALIDATION)
        подтверждённый пропуск в сессии, данные вне покрытия)
   16 Повторный запуск — идентичный результат .......... PASS (test_scenario_16)
 
+  ДОПОЛНЕНИЕ (корректировка аудита): открытие SHORT не поддерживается —
+  отказ движка подтверждён тремя тестами (NOT SUPPORTED, стратегия не
+  расширялась, Stage A–E.1 не изменялись):
+  17a Контракт Stage A не содержит SHORT (SignalDirection =
+      BUY/SELL/HOLD; OpenPosition без поля стороны) ... PASS
+      (test_scenario_17a_short_absent_in_stage_a_contract)
+  17b Stage D отклоняет сайзинг SHORT fail-closed:
+      UNSUPPORTED_SIDE, reason SIDE_UNSUPPORTED_SHORT,
+      quantity=0, diagnostics[requested_side]=SHORT,
+      supported_sides=[LONG] .......................... PASS
+      (test_scenario_17b_short_sizing_refused_by_stage_d)
+  17c Интеграция движка содержит ровно одну точку запроса сайзинга —
+      жёстко TradeSide.LONG; ссылок на SHORT нет ...... PASS
+      (test_scenario_17c_engine_sizing_wired_long_only)
+
 NO-TEST-LOSS (нормализованные ID тестов ДО/ПОСЛЕ; stage_f_before_ids /
-stage_f_after_ids)
+stage_f2_after_ids)
   Тестов ДО:  1733 (принятое состояние Stage E.1)
-  Тестов ПОСЛЕ: 1783 (tests/: 1263, root: 520)
+  Тестов ПОСЛЕ: 1786 (tests/: 1266, root: 520)
   ПОТЕРЯНО: 0
-  ДОБАВЛЕНО: 50 (parity 21, lookahead 10, reproducibility 8, reporting 11)
+  ДОБАВЛЕНО: 53 (parity 24, lookahead 10, reproducibility 8, reporting 11)
 
 NO-CHANGES (SHA-256 всех 199 файлов принятого дерева против дерева Stage F)
   ИЗМЕНЕНО: 0; ОТСУТСТВУЕТ: 0; ДОБАВЛЕНО: ровно 4 новых тестовых файла
-  Stage F; Stage A–D / Stage E / Stage E.1 — байт-в-байт неизменны
-  (см. STAGE_F_NO_CHANGES_ABCE1_PROOF.txt).
+  Stage F (файл parity-сценариев дополнен тестами 17a/17b/17c — файл
+  Stage F, в принятое дерево не входит); Stage A–D / Stage E / Stage E.1
+  — байт-в-байт неизменны (см. STAGE_F_NO_CHANGES_ABCE1_PROOF.txt).
 
 ВОСПРОИЗВОДИМОСТЬ (§7 ТЗ)
   Двойные/тройные прогоны: report_sha256, run_id, порядок событий,
@@ -94,7 +176,12 @@ NO-CHANGES (SHA-256 всех 199 файлов принятого дерева п
 LOOK-AHEAD (§6 ТЗ): 10/10 PASS, блокирующих проблем нет
   (см. STAGE_F_LOOKAHEAD_AUDIT.md).
 
-ВЕРДИКТ: 1263 passed / 1783 passed — все требования регрессии Stage F
-выполнены; критерии приёмки §12 ТЗ выполнены (см. README_STAGE_F);
-этап PASS с задокументированными ограничениями (KNOWN_LIMITATIONS);
-Stage A–E.1 не изменены.
+ВЕРДИКТ: 1266 passed / 1786 passed на Python 3.12.16 И 1266 / 1786 на
+Python 3.11.6 (все exit code 0) — все требования регрессии Stage F
+выполнены; корректировки архитектурного аудита внесены (parity-статусы
+разделены 4 категориями — PARITY_MATRIX; next-open описан как
+детерминированная исследовательская модель без утверждений о
+консервативности — KNOWN_LIMITATIONS §1; SHORT явно NOT SUPPORTED и
+отказ проверен 3 тестами; legacy-интеграция подтверждена точным тестом;
+полные pytest-логи приложены; Python 3.11.6 проверен фактически);
+Stage A–E.1 не изменены; FORCE_TRADE не использовался.

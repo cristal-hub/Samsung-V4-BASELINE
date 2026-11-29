@@ -54,7 +54,32 @@ engine_config и 15 тестовыми файлами `tests/test_stage_a*/b*/c*
 `from strategy_contracts import …`, `from strategy_risk import …`).
 Единственная адаптация, необходимая ЛЕГАСИ-стратегии StrategyManager для
 прогона в движке, — адаптер Stage A (уже существует: G-1 regression
-harness, тест `test_stage_e_integration.py::legacy_regression_*`).
+harness).
+
+**Точное доказательство интеграции legacy-стратегии** (по итогам
+архитектурного аудита; синтетическая ScriptedSignalStrategy для этого
+доказательства НЕ используется):
+
+* тест: `test_legacy_samsung_v4_regression_config_backtest_deterministic`;
+* файл: `tests/test_stage_e_integration.py` (Stage E, принят);
+* что делает: реальная legacy-стратегия `LegacySamsungV4Strategy`
+  (адаптер Stage A над ОРИГИНАЛЬНЫМ StrategyManager —
+  `strategies/legacy_samsung_v4/strategy.py` импортирует baseline
+  `strategy.py`) прогоняется через `BacktestEngine` на 150
+  детерминированных свечах; два прогона обязаны дать одинаковый
+  `report_sha256`; каждая сделка обязана иметь атрибуцию Stage D
+  (`risk_policy_hash`);
+* команда: `python -m pytest tests/test_stage_e_integration.py::
+  test_legacy_samsung_v4_regression_config_backtest_deterministic -v`;
+* фактический результат (прогон раунда корректировок Stage F,
+  Python 3.12.16): **1 passed** (см. STAGE_F_TEST_RESULTS.txt §LEGACY;
+  на Python 3.11.6 — тоже 1 passed).
+* Дополнительные доказательства идентичности адаптера с оригиналом
+  (Stage A): `tests/test_stage_a_legacy_adapter.py::
+  TestBridgeIdentity::test_adapter_equals_direct_legacy_call`
+  (выход адаптера == прямой вызов StrategyManager) и golden-набор G-1
+  `TestG1GoldenSignals::test_g1_signal_matches_golden` (17 fixture×
+  profile комбинаций против записанного эталона) — все passed.
 
 ## 4. Strategy Runner (сравнение live vs исторический)
 
@@ -86,9 +111,9 @@ harness, тест `test_stage_e_integration.py::legacy_regression_*`).
 * Historical: `RiskIntegration` → Stage D `calculate_position_size`:
   Decimal-точность, floor до лота, риск-бюджет/notional-кэп/buying-power,
   атрибуция config_hash (принятый контракт). Дневные лимиты и
-  портфельная экспозиция в движке ОТСУТСТВУЮТ (один инструмент на прогон) —
-  задокументировано в PARITY_MATRIX/KNOWN_LIMITATIONS. Правила риска
-  НЕ менялись.
+  портфельная экспозиция в движке ОТСУТСТВУЮТ (один инструмент на прогон;
+  NOT SUPPORTED — см. PARITY_MATRIX 4.5) — задокументировано в
+  PARITY_MATRIX/KNOWN_LIMITATIONS. Правила риска НЕ менялись.
 
 ## 7. Источники исторических свечей и модели данных
 
@@ -110,9 +135,9 @@ harness, тест `test_stage_e_integration.py::legacy_regression_*`).
 
 Полная карта — PARAMETER_INVENTORY. Ключевые факты:
 * параметры профилей сосредоточены в `config.py` (одна точка, PROFILE-свитч);
-* на HEAD активен `PROFILE="FORCE_TRADE"` (ослабленные пороги) —
-  исторические прогоны Stage F используют ТОЛЬКО явно переданные
-  `StrategyConfig` (Stage A), профиль config.py не читается движком;
+* на HEAD активен `PROFILE="FORCE_TRADE"` — исторические прогоны
+  Stage F его НЕ используют: параметры переданы ЯВНО через
+  `StrategyConfig` (Stage A), движок config.py не читает;
 * движок не читает config.py вовсе (развязка по архитектуре).
 
 ## 9. Что готово / что адаптировать / какие данные нужны
@@ -126,9 +151,11 @@ harness, тест `test_stage_e_integration.py::legacy_regression_*`).
   метками; опционально — интервал свечей и явный календарь сессий
   (для календарно-корректного контроля пропусков); конфигурация
   EngineConfig (без умолчаний риска).
-* **Возможные расхождения** (см. PARITY_MATRIX): момент исполнения,
-  ATR-стоп, дневные лимиты сделок, частичные исполнения, портфельная
-  экспозиция.
+* **Возможные расхождения / не поддерживается** (см. PARITY_MATRIX):
+  момент исполнения, ATR-стоп, дневные лимиты сделок, частичные
+  исполнения, портфельная экспозиция; SHORT-вход — NOT SUPPORTED
+  (контракт Stage A не содержит направления; Stage D: UNSUPPORTED_SIDE;
+  кодового пути в движке нет — scenarios 17a/17b/17c).
 
 ## 10. Выводы аудита
 

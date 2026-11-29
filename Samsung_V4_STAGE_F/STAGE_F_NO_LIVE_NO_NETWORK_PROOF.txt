@@ -1,33 +1,41 @@
 STAGE F — NO LIVE / NO NETWORK / NO BROKER SDK / NO FORCE_TRADE PROOF
+(редакция 2 — после корректировок архитектурного аудита)
 =====================================================================
 
 Режим этапа: READ ONLY DATA / RESEARCH ONLY / VIRTUAL EXECUTION ONLY.
 
-1. ПРОВЕРКА НОВЫХ ТЕСТОВ STAGE F (4 файла, 50 тестов)
+1. ПРОВЕРКА НОВЫХ ТЕСТОВ STAGE F (4 файла, 53 тестов)
    Сканирование импортов и запрещённых паттернов:
-  test_stage_f_parity_scenarios.py: imports=['__future__', 'datetime', 'historical_engine', 'historical_engine.models', 'pytest', 'strategy_api', 'strategy_contracts', 'tests.stage_e_tools', 'typing']
-  test_stage_f_lookahead_audit.py: imports=['__future__', 'datetime', 'historical_engine', 'pandas', 'pytest', 'strategy_api', 'tests.stage_e_tools', 'tests.test_stage_f_parity_scenarios', 'typing']
-  test_stage_f_reproducibility.py: imports=['__future__', 'datetime', 'decimal', 'historical_engine', 'pytest', 'random', 'tests.stage_e_tools', 'tests.test_stage_f_parity_scenarios']
-  test_stage_f_reporting_audit.py: imports=['__future__', 'math', 'pytest', 'tests.stage_e_tools', 'tests.test_stage_f_parity_scenarios']
+  test_stage_f_parity_scenarios.py: tests=24, imports=['__future__', 'dataclasses', 'datetime', 'historical_engine', 'historical_engine.ledger', 'historical_engine.models', 'inspect', 'pytest', 're', 'strategy_api', 'strategy_contracts', 'strategy_risk', 'tests.stage_e_tools', 'tests.test_stage_d_strategy_risk', 'typing']
+  test_stage_f_lookahead_audit.py: tests=10, imports=['__future__', 'datetime', 'historical_engine', 'pandas', 'pytest', 'strategy_api', 'tests.stage_e_tools', 'tests.test_stage_f_parity_scenarios', 'typing']
+  test_stage_f_reproducibility.py: tests=8, imports=['__future__', 'datetime', 'decimal', 'historical_engine', 'pytest', 'random', 'tests.stage_e_tools', 'tests.test_stage_f_parity_scenarios']
+  test_stage_f_reporting_audit.py: tests=11, imports=['__future__', 'math', 'pytest', 'tests.stage_e_tools', 'tests.test_stage_f_parity_scenarios']
 
    Результат: НЕТ сетевых библиотек (socket/requests/urllib/httpx/
    aiohttp/websocket), НЕТ брокерских SDK (t_tech/…), НЕТ вызовов
    ордеров (post_market_order/…), НЕТ Telegram, НЕТ FORCE_TRADE.
-   Все данные сценариев — СИНТЕТИЧЕСКИЕ свечи, собранные в тестах
-   (make_candles/Candle), никаких внешних файлов и загрузок.
+   Новые SHORT-тесты 17a/17b/17c используют ТОЛЬКО принятые контракты
+   (strategy_api, strategy_risk, historical_engine) — торговая логика
+   не расширялась. Все данные сценариев — СИНТЕТИЧЕСКИЕ свечи,
+   собранные в тестах (make_candles/Candle), никаких внешних файлов
+   и загрузок.
 
 2. ПРОВЕРКА УСЛОВИЙ ПРОГОНА
-   * Прогоны pytest выполнены локально, офлайн;
+   * Прогоны pytest выполнены локально, офлайн (два интерпретатора:
+     Python 3.12.16 и собранный из официального tarball Python 3.11.6);
    * сетевые запросы во время исполнения тестов отсутствуют
      (тесты не создают сокетов; conftest-заглушки SDK изолируют
      candidate-модули от реальной сети);
    * реальных, тестовых и Sandbox ордеров НЕТ;
    * биржевые/брокерские ключи не читаются (config.validate() из
-     тестов Stage F не вызывается; env-токены не используются).
+     тестов Stage F не вызывается; env-токены не используются);
+   * FORCE_TRADE не использовался ни в одном прогоне.
 
-3. КЛОНИРОВАНИЕ РЕПОЗИТОРИЕВ (до начала прогонов)
+3. КЛОНИРОВАНИЕ РЕПОЗИТОРИЕВ И СБОРКА ИНТЕРПРЕТАТОРА (до прогонов)
    git clone/ls-remote выполнены ТОЛЬКО для фиксации источников
    (READ-ONLY): Samsung-V4-BASELINE @ b6bcc5bc…, MOEX lab @ dc913348…
+   Python 3.11.6 собран из официального tarball python.org (sha256
+   c049bf31…4736) — сетевые операции подготовки, НЕ во время тестов.
    Никаких push/commit/branch; исходные репозитории не изменялись.
 
 SCAN RESULT: CLEAN — OK
