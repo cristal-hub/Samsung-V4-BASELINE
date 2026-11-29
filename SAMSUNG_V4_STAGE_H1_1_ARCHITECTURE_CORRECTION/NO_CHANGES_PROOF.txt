@@ -1,0 +1,188 @@
+SAMSUNG V4 — STAGE H.1.1 — NO CHANGES PROOF
+============================================
+
+Этап: ARCHITECTURE CORRECTION & ADAPTIVE MULTI-STRATEGY PLATFORM DESIGN
+Тип: READ-ONLY ARCHITECTURE AUDIT / ARCHITECTURE DESIGN (ТЗ H.1.1 §2:
+изменение исходников запрещено). Дата выполнения: 2026-11-30.
+
+1. ЗАФИКСИРОВАННОЕ СОСТОЯНИЕ ИСТОЧНИКОВ
+---------------------------------------
+
+GitHub-репозиторий cristal-hub/Samsung-V4-BASELINE, СВЕЖИЙ read-only
+клон (отдельная директория work/h11_github_snapshot; рабочие копии
+предыдущих этапов не тронуты):
+
+  Фактический HEAD (main): 83513501e9a7bafdd4e29969f9df66e5f040c4c5
+  HEAD tree:               70687b0fe60c9916be923d90d5681b179c26abdb
+  subject: "Add files via upload" (поставка Stage H.1: 12 файлов,
+           2109 строк; 0 удалений, 0 изменений существовавших файлов)
+  git status --porcelain после завершения аудита: 0 строк (чисто)
+
+ПРИНЯТЫЙ STAGE G.2 (ТЗ H.1.1 §3.2):
+  commit:  ec0ab4353fec92b759a695d293b178973f2e3b66  (тип commit,
+           git cat-file -t подтверждён)
+  tree:    7ac00dd5c0469eff061e614e49ce5468144a931e
+  состав:  18 файлов — Samsung_V4_STAGE_G2/ (9 документов) +
+           candidate/research/ (5 файлов) + candidate/tests/test_research_*
+           (4 файла), 3829 строк
+  ЦЕЛОСТНОСТЬ: git archive ec0ab43 Samsung_V4_STAGE_G2 распакован и
+  сверен побитово с локальным принятым пакетом G.2 (diff -rq, exit 0)
+  — идентичны.
+  SHA-256 ZIP-поставки G.2: 445c195b33711f608814629551d672370c5f3349018870da2f14a15a046b2126
+  SHA-256 ZIP-поставки H.1: 68ba1d6125fc7771d1dde53e984d44ce9bfeecc3ad820d350c552128b6aaaef6
+
+ВОСЕМЬ STAGE ANCHORS ПРИНЯТОГО G.2 (run_adapter.py::STAGE_ANCHORS) —
+каждый проверен git cat-file -t = commit, существует:
+  baseline_initial          884cefd6f12a99f6adc14b5ed4c9eeda21d32e04
+  stage_a_2_1_accepted      103d22d34d483fbb7179d1fef07dd0e24b51dfcd
+  stage_b_1_accepted        e413c5bd6bdec436ffd7aeece4c28b5e969c6306
+  stage_c_1_accepted        ee5080828dc71af5091d172568c7f6072c91196a
+  stage_e_1_accepted        b6bcc5bc1e49a753d5903884b3d446471d7073d0
+  stage_f_accepted          7ab2b360388535914a9e3206890860d67dd17fb8
+  stage_g_accepted          bfe8f54ee19c69a94d5b126c9e166ee8e467a8fd
+  repo_head_after_stage_g1  674182f729aecfc9157900c69bf57ed9148d37b4
+
+ХРОНОЛОГИЯ ЗАГРУЗОК (git log): … → 674182f (G.1) → ec0ab43 (G.2) →
+8351350 (H.1, текущий HEAD). H.1 был написан до загрузки G.2 и загружен
+после неё — этим объясняется устаревшая привязка H.1; коммиты после
+674182f добавляют ТОЛЬКО новые папки этапов (git show --stat), ни один
+ранее загруженный файл не изменён.
+
+ЗАМЕЧАНИЕ О ПОЛНОТЕ GITHUB-ДЕРЕВА (повторно проверено для HEAD
+8351350): верхнеуровневый candidate/ содержит файлы baseline-эпохи;
+папки historical_engine/, strategies/, strategy_profiles/, research/ и
+файлы engine_config.py, strategy_risk.py, strategy_api.py,
+strategy_contracts.py, strategy_state.py в нём отсутствуют (следствие
+web-upload «Add files via upload» на ранних этапах). Актуальные версии
+этих компонентов находятся внутри папок этапов (Samsung_V4_STAGE_A_2_1/
+Samsung_V4_STAGE_E1/Samsung_V4_STAGE_G/Samsung_V4_STAGE_D/Samsung_V4_STAGE_G2).
+Это ограничение источника, не изменение; изучение вёлось по обоим
+источникам (клон GitHub + локальные принятые пакеты).
+
+2. ЧТО БЫЛО ИЗУЧЕНО (реальные исходники, не только README)
+----------------------------------------------------------
+
+Слой исследования G.2 (полностью, побитово принятый пакет = дерево ec0ab43):
+  research/__init__.py, run_spec.py (200), run_adapter.py (424),
+  identity_sidecar.py (216), validation.py (120)
+  tests/test_research_run_spec.py, test_research_run_adapter.py,
+        test_research_identity.py, test_research_adx_semantics.py (перечень)
+  документы G.2: README_STAGE_G2.md, ARCHITECTURE.md, RESEARCH_RUN_SPEC.md,
+        IDENTITY_DESIGN.md, ADX_HYSTERESIS_AUDIT.md, NO_CHANGES_*, TEST_RESULTS
+
+Движок Stage E/E.1 (клон, пакет Samsung_V4_STAGE_E1):
+  historical_engine/engine.py (258, полностью), strategy_runner.py (335,
+  полностью), models.py (594 — EngineConfig/SegmentSpec/exit-типы,
+  ключевые блоки), execution.py (заголовок+модель исполнения),
+  event_engine.py (фазы 1-3), data_feed.py (API, data_sha256,
+  entry_dataframe_upto), report.py (метрики, metadata), risk_integration.py
+  (полностью заголовок+гарантии), calendar.py (обзор), __init__.py
+
+Профили Stage G (клон, пакет Samsung_V4_STAGE_G):
+  strategy_profiles/models.py (265, полностью), registry.py (BASELINE
+  13 ключей), resolver.py (ACTIVE_STRATEGY_PROFILE, атомарность),
+  manifest.py (fingerprint-конвенции), validation.py (обзор)
+
+Контракты Stage A/B/C/D (клон):
+  strategy_api.py (1029: контракт Strategy, ParamSpec, StrategyConfig,
+  config_hash, ActivationMode, EntrySignalInput, Signal — ключевые блоки)
+  strategy_contracts.py (1744: перечисления, PriceData, check_price,
+  Entry/ExitEvaluation, merge, coordinator — структура)
+  strategy_state.py (1523: структура, ключи, ошибки, StateStore, Manager)
+  strategy_risk.py (111K: RiskPolicy, policy hash, сайзинг — структура)
+  strategies/legacy_samsung_v4/strategy.py (265, полностью), profiles.py
+  (116, полностью), schema.py (157, полностью), params.json (обзор)
+  strategies/__init__.py (реестр — по ссылкам H.1)
+
+Live-инфраструктура baseline:
+  config.py (162, полностью), engine_config.py (320, заголовок+структура),
+  risk_manager.py (по карте параметров H.1), screener.py (197,
+  заголовок+API), execution.py baseline (обзор зон), engine.json (обзор)
+
+Документы предыдущих этапов (фактические файлы):
+  Samsung_V4_STAGE_A, _E, _F (обзорно; STAGE_F_PARITY_MATRIX.md —
+  строки паритета), Samsung_V4_STAGE_G, Samsung_V4_STAGE_G1
+  (STAGE_H_READINESS.md, RECOMMENDED_ARCHITECTURE.md — обзорно),
+  Samsung_V4_STAGE_G2 (полностью)
+  SAMSUNG_V4_STAGE_H1_ARCHITECTURE_AUDIT/ — ВСЕ 12 файлов (полностью
+  или структурно): README, CURRENT_PARAMETER_INVENTORY,
+  STRATEGY_ARCHITECTURE_PROPOSAL, USER_STRATEGY_SWITCHING_DESIGN,
+  STRATEGY_RUNTIME_CONTRACT, RESEARCH_ENGINE_COMPATIBILITY,
+  RESEARCH_IDENTITY_DESIGN, SAFETY_AND_REGRESSION_REQUIREMENTS,
+  IMPLEMENTATION_ROADMAP, BLOCKERS_AND_OPEN_QUESTIONS, NO_CHANGES_PROOF,
+  SHA256_MANIFEST
+
+Перекрёстная верификация H.1: выводы H.1 (движок агностичен; точки
+привязки к legacy; 27 параметров; контурное разделение) повторно
+проверены по принятым исходникам ec0ab43 — подтверждаются (см.
+BASELINE_AND_G2_ANCHOR_CORRECTION.md §4).
+
+3. ДОКАЗАТЕЛЬСТВА ОТСУТСТВИЯ ИЗМЕНЕНИЙ
+---------------------------------------
+
+3.1. Свежий клон репозитория: до и после аудита git status --porcelain
+     = 0 строк; HEAD не смещался (83513501…); никаких commit/push/
+     branch/PR — клон только читался (git log/show/ls-tree/cat-file/
+     archive в /tmp).
+3.2. Локальные рабочие копии предыдущих этапов (work/stage_h1_ref —
+     read-only по ФС, work/stage_g2_work и др.) использованы ТОЛЬКО на
+     чтение; сверки «клон GitHub ↔ локальные пакеты» выполнены во
+     временных каталогах (/tmp/g2_check).
+3.3. Все файлы, созданные на этапе H.1.1, находятся ТОЛЬКО в папке
+     поставки SAMSUNG_V4_STAGE_H1_1_ARCHITECTURE_CORRECTION/ (22 файла)
+     и служебной области scripts/. Ни один файл внутри клона,
+     пакетов Stage A–G.2, H.1 или candidate не создавался и не
+     изменялся.
+3.4. Ключевые SHA-256 принятых файлов вычислены и внесены в
+     SHA256_MANIFEST.txt; research/* побитово совпадает с пакетом G.2.
+3.5. Скан торговой логики: не производилось НИКАКИХ правок
+     strategy.py/strategies/historical_engine/research/strategy_risk —
+     подтверждается п.3.1-3.4 (git status чист; правки физически не
+     выполнялись).
+
+4. СЕТЬ / БРОКЕР / РЕЖИМЫ
+-------------------------
+
+* СЕТЬ: единственные сетевые операции этапа — git-чтение публичного
+  репозитория GitHub (clone/ls-remote), ТРЕБУЕМОЕ ТЗ H.1.1 §3 («проверить
+  реальное содержимое… зафиксировать фактический HEAD… не подменять
+  проверку ссылкой на старый коммит»). Никаких торговых/брокерских/
+  данных-загрузочных сетевых операций не выполнялось.
+* НИКАКОГО кода не создано (документы только) — сетевые/брокерские
+  возможности не могли быть добавлены по определению.
+* GitHub не изменялся: никаких commit/push/branch/PR.
+* FORCE_TRADE не использовался, не рассматривался как основа (ТЗ §2).
+
+5. ЧЕСТНЫЕ ЗАЯВЛЕНИЯ (ТЗ H.1.1 §25)
+------------------------------------
+
+* Тесты pytest НА ЭТОМ ЭТАПЕ НЕ ЗАПУСКАЛИСЬ: изменений кода нет,
+  запускать нечего; все проверки — статические (чтение кода, grep,
+  SHA-256, git-операции, побитовые сравнения). Ничего не заявляется
+  о прогоне тестов.
+* Выводы о поведении кода основаны на чтении исходников и принятых
+  TEST_RESULTS предыдущих этапов; собственные динамические эксперименты
+  не проводились.
+* ADX-поведение legacy НЕ исправлялось и не тестировалось — не является
+  целью этапа (ТЗ §2, §6 H.1).
+* Все утверждения «Есть сейчас» в документах H.1.1 снабжены ссылками
+  файл:строки; неподтверждённое помечено НЕТ/ЧАСТЬ (в частности,
+  STAGE_E_G2_COMPATIBILITY_AND_GAPS §1-2). Функциональности, которую
+  нельзя подтвердить кодом, нигде не объявлено как PASS.
+* Числовые значения (пороги, веса, размеры) в документах — только как
+  ИЛЛЮСТРАТИВНЫЕ примеры либо ссылки на существующие константы кода;
+  новые торговые параметры не назначались.
+* Ссылки на строки кода валидны для состояния ec0ab43/8351350; при
+  будущих изменениях дерева ссылки подлежат переверификации.
+
+6. ИТОГ
+-------
+
+READ ONLY BASELINE: СОБЛЮДЕНО (0 изменений, доказательства §3).
+RESEARCH ONLY / VIRTUAL EXECUTION ONLY / NO LIVE ORDERS / NO REAL MONEY:
+СОБЛЮДЕНО (офлайн-аудит и проект документов; git-чтение GitHub — по
+требованию ТЗ §3, торговых сетевых операций нет).
+Stage A–G, G.1–G.2, candidate, принятый baseline, существующие
+стратегии: НЕ ИЗМЕНЕНЫ.
+Сеть/брокер/новые торговые фильтры/новые сигналы: НЕ ДОБАВЛЕНЫ.
+Торговая логика и параметры: НЕ ОПТИМИЗИРОВАНЫ.

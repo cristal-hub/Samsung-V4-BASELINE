@@ -1,0 +1,73 @@
+SAMSUNG V4 — STAGE H.1.1 — SHA256 MANIFEST
+==========================================
+
+Пакет: SAMSUNG_V4_STAGE_H1_1_ARCHITECTURE_CORRECTION
+Дата расчёта: 2026-11-30. Инструмент: sha256sum (GNU coreutils).
+Базовое состояние аудита: GitHub HEAD 83513501e9a7bafdd4e29969f9df66e5f040c4c5;
+принятый Stage G.2 ec0ab4353fec92b759a695d293b178973f2e3b66.
+
+РАЗДЕЛ 1. ФАЙЛЫ ПАКЕТА H.1.1 (21 документ + этот манифест)
+----------------------------------------------------------
+
+736596b57e2e9fd98d275567d4e575113b250795fc511d61e6b9827e50f7773f  ADAPTIVE_STRATEGY_SELECTOR_DESIGN.md
+a8e542043c988e030d86b08863c70955ada1e99f7a35b56bfc72ea1270e84f49  BASELINE_AND_G2_ANCHOR_CORRECTION.md
+570c5208595b738c629968883c08b513652666fdbf54d005ce571abb56817959  BLOCKERS_AND_OPEN_QUESTIONS.md
+e18e53bdf0caf8e6a66c37046ee27d346e6233692c7d6fc3ec1fe8bd800d8f7c  COMMERCIAL_PRODUCT_ARCHITECTURE_READINESS.md
+f75d98d1e4d097dda3dbbbd41227f9a6eeb39738d7d4f649fff094ae5fbeb703  HISTORICAL_RESEARCH_ARCHITECTURE.md
+249dd7f520d8ae523cf0ae48f027f1e7875b9c4a2893c1f7eb57424f4aabd4ed  IMPLEMENTATION_ROADMAP.md
+393e7e1db322a2a02ce5258bb159767451fe3edb9ef80e27a610fd98d2b4fd29  INSTRUMENT_ANALYZER_DESIGN.md
+53842bbe8197fe30eae670c59b39624f6096d4ded7208ea66b1c8e05506939f9  MARKET_ADAPTER_AND_FUTURE_MARKETS.md
+60b0a89f5b74215136a11d599adee2b95840bca1f64b151cb2d1a69a724b5c43  MARKET_CONTEXT_ENGINE_DESIGN.md
+2f4e542ee519d19ddafd731a8c1dcf63ca1c5018a16cdaecd5079f2c322d3ec8  MARKET_SCANNER_DESIGN.md
+f7da918e08c66e57e1cad954a7211769b9337ab17549b5313612e2ba4b88813a  NO_CHANGES_PROOF.txt
+f1fbbc0707a5948fec84d6e0f0542d2e71cc82d5b12fc9b3aa690ea9dd1eb9af  PORTFOLIO_AND_RISK_MANAGER_DESIGN.md
+fbf47d82593a78a36b8fa6572c750da6595024c13b3f448e32077f5ce846007c  README_STAGE_H1_1.md
+06e8decec8e287e4996ca1287d1d4f6358a4b7a91841f9eb8b67bde726403265  RESEARCH_IDENTITY_AND_REPRODUCIBILITY.md
+34eaefed446a2663136832c25498e58dae38137ab53b16b05a14e53cdd3ace7b  SAFETY_AND_REGRESSION_REQUIREMENTS.md
+fb4b569b7a6636f769ca574328a58e5916434c7c26834058174404fec3dad41c  SAMSUNG_V4_TARGET_ARCHITECTURE.md
+a41c74ff1d5accbf158f15b973b4ff307c8dea7ae17cac707bf0db17cb14da60  STAGE_E_G2_COMPATIBILITY_AND_GAPS.md
+f446ec851c1b348e640950330ad3672b7e53bb777d060fbd430a0bd871fd174a  STRATEGY_BLOCK_CATALOG_AND_CONTRACTS.md
+e256dbffc6eb4be47304e4d627ab5da035d3ed63e718f120b6b335d2ad974808  STRATEGY_FAMILIES_ARCHITECTURE_SUPPORT.md
+e0d5238099fca32bc5fbef8d3259dc7cff68a60d26c9e1b045d1b99b3af175a0  STRATEGY_LOGIC_AND_DECISION_ENGINE_DESIGN.md
+61bfdd9252a91c294bb8879cec649fe497efe15193ccdf3bc74959e3bd9286d8  STRATEGY_RUNTIME_AND_POSITION_LIFECYCLE.md
+(сам SHA256_MANIFEST.txt собственного хеша не содержит — значения
+включают все прочие файлы пакета; хеш ZIP-архива сообщается в чате
+после упаковки, т.к. он зависит от метаданных упаковки)
+
+РАЗДЕЛ 2. КЛЮЧЕВЫЕ ПРИНЯТЫЕ ФАЙЛЫ, ИСПОЛЬЗОВАННЫЕ В АУДИТЕ
+----------------------------------------------------------
+(хеши вычислены в свежем клоне GitHub; research/* побитово совпадает
+с принятым пакетом G.2 — свертка diff -rq exit 0, см. NO_CHANGES_PROOF §1)
+
+9c2e1fc737310e81caeabf1118ecd302ccf3af6f3fb1d29349ed30a23034f93c  Samsung_V4_STAGE_G2/candidate/research/__init__.py
+3a43022d2b2610287c45b257aea0488869b4dd4f479ddec909142b92bf4f6ee1  Samsung_V4_STAGE_G2/candidate/research/run_spec.py
+35dd567b6b345db486467e476a4cf2fd84bc6b9c68c76fd7624f65b9e0e823af  Samsung_V4_STAGE_G2/candidate/research/run_adapter.py
+0c9846c21bfa73e125bd373a8e9af2f4f13d9aa3145709737655b9bb653e8b5c  Samsung_V4_STAGE_G2/candidate/research/identity_sidecar.py
+9102aae43f0333f91f3d023faec6cf10e17de019a93ec68f6e35b51a6972d1ed  Samsung_V4_STAGE_G2/candidate/research/validation.py
+21561b0d39e2fd8f6b8c044a974ce22a86ceb8acd4dec207578c330cc710a1de  Samsung_V4_STAGE_A_2_1/candidate/strategies/legacy_samsung_v4/strategy.py
+86d5f7cc758145a84d3e7b9d05bd882b143af0c62992981fc36c2064c2a547a3  Samsung_V4_STAGE_A_2_1/candidate/strategies/legacy_samsung_v4/profiles.py
+ccfebbb2fc934647df96730c0b17c053ab0bc6d9f41bf00d3fff6d03aa0bc868  Samsung_V4_STAGE_G/candidate/strategy_profiles/models.py
+91b74b62ddcde51cad24ab4a40ca7242180834719bd856900b9595055c4f5e20  Samsung_V4_STAGE_G/candidate/strategy_profiles/resolver.py
+89c444e73cc5013ddb8cf47c9d62b7a0fe87ba7925e4c2640197c222523bce85  Samsung_V4_STAGE_G/candidate/strategy_profiles/registry.py
+00d9601dcd2f4348d55fe066fa3b466b31dc85631fab0a062b7c5cb706aaec3b  Samsung_V4_STAGE_E1/candidate/historical_engine/engine.py
+79ad78b75f5e962c9c07d9d5d88758d85d138fd7068ffafaeda4c3a5fe9cf3a6  Samsung_V4_STAGE_E1/candidate/historical_engine/strategy_runner.py
+31d767c4db454af0fef2cfd82a76bc9781fcd1fe64025cc31ac3b95f345c70fe  Samsung_V4_STAGE_E1/candidate/historical_engine/models.py
+aeaafa31f343dbef0fc987439a885a92817c039cd28fdf85b252c94416dd63da  Samsung_V4_STAGE_E1/candidate/historical_engine/execution.py
+ff4445cfade91b7bdecf5237ce1a1efe5aae0c0969049091ed9e62f48ca899e1  Samsung_V4_STAGE_E1/candidate/historical_engine/data_feed.py
+bdc3278303c8b050a99fecd49537f1a39fdbd050888eed55f4928164459c4d01  SAMSUNG_V4_STAGE_H1_ARCHITECTURE_AUDIT/README_STAGE_H1.md
+94330280e6c64c84aad8c75f1c4bd2099624b8b477e4e7682646ad266b33d3ee  candidate/strategy_api.py
+871d41fa29aa2670f7926c29d5ce19fbe108bedabd7379f795510321b86bb06c  candidate/strategy_contracts.py
+e2f2b981db1b0f978aa9cba6e2f213f3074cb6078e85052d02f419376740ef0d  candidate/strategy_state.py
+7f25b4ef4bf9f2f9b90507caf7b4ff53a20b95f987c337bbf3d95496bcd22d66  candidate/strategy_risk.py
+1d60714016362d5525d0fa0cdef1706df24bbb9ccd2390bcfd5e19f072b88faf  candidate/engine_config.py
+6c4df6e4768b31b78e1daa1cbbe0e2961d5de68918f5856888e2c1be8422afae  candidate/config.py
+6db12eb1da4434fba2bb9997a676b86b7431b67bb0f9ae1e85b56db11d8341c9  candidate/screener.py
+467899281f4d111e615edd79ea0e8b364794d91477b4a3d444962bbd181e7d91  candidate/historical_engine/risk_integration.py
+5392eba3701ee6993cee91d9d3dd22146a7b23c446b6af084a3c1104c7c89a54  candidate/historical_engine/event_engine.py
+ba956324c5206227243f109e269705ae97bb9948bff25e30a7d4ccca5c4a4034  candidate/historical_engine/report.py
+
+ПРИМЕЧАНИЕ: файлы раздела 2 в строках 1-15 взяты из папок соответствующих
+этапов (авторитетные копии в дереве GitHub); строки 16-26 (candidate/…)
+— из полного локального снимка принятого candidate (read-only копия
+stage_h1_ref, идентичность которой подтверждена сверками H.1 и повторно
+в H.1.1 для research/*; см. NO_CHANGES_PROOF §1 о полноте GitHub-дерева).
