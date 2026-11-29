@@ -1,0 +1,41 @@
+STAGE G — SHA-256 MANIFEST ПОСТАВКИ
+(STRATEGY PROFILES & PARAMETER SWITCHING)
+
+Формат: SHA-256  относительный_путь (внутри Samsung_V4_STAGE_G).
+Сам файл манифеста в перечне НЕ участвует (собственный хеш
+не может совпадать сам с собой); целостность манифеста —
+контроль сверкой содержимого архива.
+Поставка: только НОВЫЕ файлы Stage G (документация + модуль
+candidate/strategy_profiles/ + тесты candidate/tests/test_stage_g_*).
+Изменений файлов принятого состояния Stage A–F нет: 204 файла
+проверены SHA-256 — 0 нарушений (см. NO_CHANGES_STAGE_A_F_PROOF.txt).
+
+Источники (фиксация §2 ТЗ):
+  main repo HEAD: 7ab2b360388535914a9e3206890860d67dd17fb8
+  (branch main, https://github.com/cristal-hub/Samsung-V4-BASELINE);
+  предыдущий принятый этап: b6bcc5bc1e49a753d5903884b3d446471d7073d0;
+  MOEX_HISTORICAL_LAB_2Y_test_repo: dc9133485afdf377154aa9bdf4975161eb097541.
+
+6edee0475c3059ed775b69fcfa54c3e6a9e95f1b0ab44e70879efe277d95c60d  ARCHITECTURE_AUDIT.md
+77a514bbc36b3a75802da390f27071951b5c055c8f159b3f4e594d355ca7f9f7  NO_CHANGES_STAGE_A_F_PROOF.txt
+f953b824874f374bc3c953f7a26c464e57caecacd40fafcffdd824e0ede16efd  NO_LIVE_NO_NETWORK_PROOF.txt
+f729f629bed05fc6c387c5331b053b2b167c5ff92fe5bd6c2c46445763283167  PARAMETER_INVENTORY.md
+e4e10b919bd3ca064caa7163ecd3aa208ce7211f5aef8b2f4a052595e2bfab3c  PARITY_REPORT.md
+0d3aa6c9be06f745851036dd833e14ab90a5af0a58dd63327cf25181b1d436c2  PROFILE_SCHEMA.md
+70d1f9c671cc003136bcb905387aa41314db4ce7bab16a932cc8a54285c197cf  PROFILE_SWITCHING_DESIGN.md
+6d50da4cb1b4a5c161029f1d3290348ed595b97384483c6af6a993ab2aebb9b4  PYTEST_CANONICAL_LOG.txt
+2ba69282580e3eac5944feb8753c23e0e5cee0a95f850edfb91f83c73cf8603b  PYTEST_FULL_LOG.txt
+dee809d2251a9673263b611232c335b0d2d3bd995579265d2df1cb709ee62f95  README_STAGE_G.md
+eafcf69575c3d7565b3da43fba5f9441e46cdc2afe5f47718231cbe9b243e014  TEST_RESULTS.txt
+10160c1d997cfde2754d81d315b27e082a4de1c288b2d825dfb8e7c7e8fd7c52  candidate/strategy_profiles/__init__.py
+f1ee795a1b478b07d1190189961d5a459889b97d960dc090d5374bd30554e383  candidate/strategy_profiles/manifest.py
+ccfebbb2fc934647df96730c0b17c053ab0bc6d9f41bf00d3fff6d03aa0bc868  candidate/strategy_profiles/models.py
+89c444e73cc5013ddb8cf47c9d62b7a0fe87ba7925e4c2640197c222523bce85  candidate/strategy_profiles/registry.py
+91b74b62ddcde51cad24ab4a40ca7242180834719bd856900b9595055c4f5e20  candidate/strategy_profiles/resolver.py
+2dc88e4c2cb2b54f762a6fa5bb60b340b6aa3e994ad7c31d62f494efea306e6a  candidate/strategy_profiles/validation.py
+40eda273ad9dfe8cda53c9d7b1b9c9d1b2a5e29849b256516a93f1b721cbd55e  candidate/tests/test_stage_g_parity.py
+beb02e00c3b7a7ba43bf93e63f181387957395ff14f149062fb766cfb7eef271  candidate/tests/test_stage_g_profiles.py
+4563199b5081419ffebf719ae12b8db8bc1df98f538a2c462cb871c07c90c977  candidate/tests/test_stage_g_switching.py
+
+Перечислено файлов (без манифеста): 20
+Всего файлов в поставке: 21
