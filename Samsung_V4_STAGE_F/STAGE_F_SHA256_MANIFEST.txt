@@ -1,0 +1,33 @@
+STAGE F — SHA-256 MANIFEST ПОСТАВКИ
+
+Формат: SHA-256  относительный_путь (внутри Samsung_V4_STAGE_F).
+Сам файл манифеста в перечне НЕ участвует (собственный хеш
+не может совпадать сам с собой); целостность манифеста —
+контроль сверкой содержимого архива.
+Поставка: Samsung_V4_STAGE_F — HISTORICAL ENGINE INTEGRATION &
+PARITY VALIDATION (аудит + parity-матрица + 50 детерминированных
+тестов). Программный код принятых этапов (Stage A–D, Stage E,
+Stage E.1) в поставку не входит и НЕ изменялся:
+199 файлов принятого дерева проверены SHA-256 — 0 нарушений
+(см. STAGE_F_NO_CHANGES_ABCE1_PROOF.txt).
+
+Источник: HEAD b6bcc5bc1e49a753d5903884b3d446471d7073d0,
+branch main, https://github.com/cristal-hub/Samsung-V4-BASELINE.
+
+ee0171c2f799de99b5985f59b211a32380853c8195b292cfc5a3de0a5cd53fb8  README_STAGE_F.md
+0851b7af9f6fc3f4490ad4fe29f685bf672db3a8e2333c3b18a8f0959be32c42  STAGE_F_ARCHITECTURE_AUDIT.md
+549656f2a72bf5f901c871181facbc43ebdf2f7ef8ea7ec93d32f239952adf78  STAGE_F_KNOWN_LIMITATIONS.md
+f638ed8048af8101016f61a102cf835580dbbe15abed59fbafbdeaa9c7eed474  STAGE_F_LOOKAHEAD_AUDIT.md
+b0d5f0461bea520fc7b44f451e2ed669e56219b27f255dd5cd3a6ce8258b9ac9  STAGE_F_NO_CHANGES_ABCE1_PROOF.txt
+9ff48c9cbbcb2513d775c139a335fb66bbf303f197ebb5b7a63a5dd509212245  STAGE_F_NO_LIVE_NO_NETWORK_PROOF.txt
+4ea526256c6393d03350f57b7f3c6295d88e38c69b67e5955776aa1f7ef5227f  STAGE_F_PARAMETER_INVENTORY.md
+0091608a2e30cef69a1c91ad404d3c97e59d1ba41b85659a098a7b24a2a9b809  STAGE_F_PARITY_MATRIX.md
+99a8c15e42eb2c93c28b14bcbb995acb43720cd8eab163c093f9e107878929a7  STAGE_F_REPORTING_AUDIT.md
+dfc3cd5c8f801df4208a023d335e63d39b66c3a5038300e4ad8e24e9e9ffed02  STAGE_F_TEST_RESULTS.txt
+f5c89fc453aa58c8ddf4f0809166f740f7f61144256bcd5ae8cb18ce07a258a5  candidate/tests/test_stage_f_lookahead_audit.py
+90a36cd81e48309b813cf8c723d5507db4d570cd6570a655511051e48fc611e9  candidate/tests/test_stage_f_parity_scenarios.py
+67313aa663ec8585a51f9d94125a3365fa9a1a62b24d35db1c9e1928e01334e0  candidate/tests/test_stage_f_reporting_audit.py
+94c586c63d6570fe974b3c521d8505cde898d6a00fee0569003bacd8882dbfd8  candidate/tests/test_stage_f_reproducibility.py
+
+Перечислено файлов (без манифеста): 14
+Всего файлов в поставке: 15

@@ -1,0 +1,100 @@
+STAGE F — РЕЗУЛЬТАТЫ ТЕСТОВ (HISTORICAL ENGINE INTEGRATION & PARITY
+VALIDATION)
+====================================================================
+
+УСЛОВИЯ ПРОГОНА
+  Полностью офлайн: синтетические данные, виртуальное исполнение,
+  ни одного сетевого запроса / брокерского SDK / Sandbox / LIVE ордера
+  во время исполнения тестов. Клонирование репозиториев (фиксация
+  источников) выполнено ДО прогонов, только чтение.
+
+  Окружение: Python 3.12.16, pytest 9.0.2, pandas 2.2.3,
+  pandas-ta-classic 0.9.0 (requirements.txt; восстановлена перед
+  прогонами — см. KNOWN_LIMITATIONS §6; без неё 35 golden-тестов SKIP
+  и 9 тестов screener/strategy FAIL по заложенной схеме).
+
+СЧЁТЧИКИ (python -m pytest из корня candidate)
+  КАНОНИЧЕСКИЙ (tests/):  1263 passed in 14.52s
+                          (= принятый baseline 1213 + 50 новых Stage F)
+  ПОЛНЫЙ (всё дерево):    1783 passed in 25.85s
+                          (= принятый baseline 1733 + 50 новых Stage F)
+  verbose-итог полного:  ============ 1783 passed in 28.08s ============
+  0 failed, 0 errors, 0 skipped.
+
+ОТДЕЛЬНЫЕ ГРУППЫ — точные команды и результаты
+
+  Новые тесты Stage F (50):
+    python -m pytest tests/test_stage_f_parity_scenarios.py -q
+      -> 21 passed in 0.43s   (16 сценариев §5 ТЗ + фасад + sub-сценарии)
+    python -m pytest tests/test_stage_f_lookahead_audit.py -q
+      -> 10 passed in 0.39s   (§6 ТЗ)
+    python -m pytest tests/test_stage_f_reproducibility.py -q
+      -> 8 passed in 0.42s    (§7 ТЗ)
+    python -m pytest tests/test_stage_f_reporting_audit.py -q
+      -> 11 passed in 0.42s   (§9 ТЗ)
+
+  Принятые группы (не изменились):
+    Stage A–D (15 файлов test_stage_*, узкое определение):
+      python -m pytest tests/test_stage_a_attribution.py …
+                       tests/test_stage_d_strategy_risk.py -q
+      -> 799 passed in 5.92s
+    Stage E + E.1 (8 файлов test_stage_e*/test_stage_e1*):
+      python -m pytest tests/test_stage_e_data_feed.py …
+                       tests/test_stage_e1_config_consistency.py -q
+      -> 163 passed in 3.96s
+
+ДЕТАЛИ 16 ОБЯЗАТЕЛЬНЫХ СЦЕНАРИЕВ §5 ТЗ (файл test_stage_f_parity_scenarios.py)
+  Все сценарии — ЗАРАНЕЕ заданные свечи и ЛИТЕРАЛЬНЫЕ ожидаемые
+  значения (независимый Decimal-расчёт по документированным формулам
+  Stage D §6 и модели исполнения Stage E §5, prec=50; ключевые
+  значения: вход exec=100.05, qty=450 (Stage D units_by_risk=454 ->
+  45 лотов), стоп 98.049; SL-выход exec=97.9999755, pnl_net=-1011.633…;
+  TP-выход exec=101.9999745, pnl_net=786.566…; гэп через стоп:
+  exec=94.9525, slippage=21.375 (гэп-потеря 1372.05 — рыночный риск);
+  SL+TP в одной свече -> STOP_LOSS + флаг; improvement=247.05 на
+  гэп-TP; ZERO_SIZE при cash=500; NOTIONAL-лимит: qty=40 binding).
+
+  1  Открытие LONG .................................... PASS (test_scenario_01)
+  2  SELL без позиции — сделки нет .................... PASS (test_scenario_02)
+  3  Нет сигнала — нет сделки ......................... PASS (test_scenario_03)
+  4  Исполнение на следующем Open ..................... PASS (test_scenario_04)
+  5  Закрытие по Stop Loss ............................ PASS (test_scenario_05)
+  6  Закрытие по Take Profit .......................... PASS (test_scenario_06)
+  7  Gap через Stop Loss .............................. PASS (test_scenario_07)
+  8  SL и TP в одной свече -> SL + флаг ............... PASS (test_scenario_08)
+  9  Комиссия при открытии и закрытии ................. PASS (test_scenario_09)
+  10 Adverse slippage ................................. PASS (test_scenario_10)
+  11 Favorable price improvement ...................... PASS (test_scenario_11)
+  12 Несколько последовательных сделок ................ PASS (test_scenario_12)
+  13 Недостаточно капитала (Stage D ZERO_SIZE) ........ PASS (test_scenario_13)
+  14 Превышение лимита риска/notional ................. PASS (test_scenario_14)
+  15 Отсутствующие свечи/неполные данные .............. PASS (test_scenario_15a..15e:
+       REPORT-инцидент, STRICT-отказ, перерыв сессии != пропуск,
+       подтверждённый пропуск в сессии, данные вне покрытия)
+  16 Повторный запуск — идентичный результат .......... PASS (test_scenario_16)
+
+NO-TEST-LOSS (нормализованные ID тестов ДО/ПОСЛЕ; stage_f_before_ids /
+stage_f_after_ids)
+  Тестов ДО:  1733 (принятое состояние Stage E.1)
+  Тестов ПОСЛЕ: 1783 (tests/: 1263, root: 520)
+  ПОТЕРЯНО: 0
+  ДОБАВЛЕНО: 50 (parity 21, lookahead 10, reproducibility 8, reporting 11)
+
+NO-CHANGES (SHA-256 всех 199 файлов принятого дерева против дерева Stage F)
+  ИЗМЕНЕНО: 0; ОТСУТСТВУЕТ: 0; ДОБАВЛЕНО: ровно 4 новых тестовых файла
+  Stage F; Stage A–D / Stage E / Stage E.1 — байт-в-байт неизменны
+  (см. STAGE_F_NO_CHANGES_ABCE1_PROOF.txt).
+
+ВОСПРОИЗВОДИМОСТЬ (§7 ТЗ)
+  Двойные/тройные прогоны: report_sha256, run_id, порядок событий,
+  идентификаторы сделок идентичны; разные seed random и «чужой»
+  ambient Decimal-контекст не влияют; все метки отчёта происходят
+  только из меток свечей; сегменты IS/OOS независимы и детерминированы.
+
+LOOK-AHEAD (§6 ТЗ): 10/10 PASS, блокирующих проблем нет
+  (см. STAGE_F_LOOKAHEAD_AUDIT.md).
+
+ВЕРДИКТ: 1263 passed / 1783 passed — все требования регрессии Stage F
+выполнены; критерии приёмки §12 ТЗ выполнены (см. README_STAGE_F);
+этап PASS с задокументированными ограничениями (KNOWN_LIMITATIONS);
+Stage A–E.1 не изменены.
