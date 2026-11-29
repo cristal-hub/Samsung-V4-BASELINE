@@ -1,0 +1,37 @@
+STAGE G — ДОКАЗАТЕЛЬСТВО НЕИЗМЕННОСТИ STAGE A–F
+(NO_CHANGES_STAGE_A_F_PROOF; генерация скриптом, fail-closed)
+================================================================
+
+Метод: SHA-256 сверка КАЖДОГО файла рабочего дерева Stage G с
+авторитетными источниками принятого состояния Stage A–F:
+  * repo candidate/ @ HEAD 7ab2b360388535914a9e3206890860d67dd17fb8
+    (candidate не менялся с b6bcc5bc…: diff содержит только
+    добавление папки Samsung_V4_STAGE_F; orders.zip — дата-
+    артефакт repo candidate, включён в дерево как есть);
+  * принятая поставка Samsung_V4_STAGE_D/candidate (полный
+    candidate на момент D: добавления Stage A–D — attribution,
+    engine_config, strategies/, strategy_api, strategy_contracts,
+    strategy_risk, тесты; 179/179 совпадений зафиксировано при
+    сборке дерева);
+  * принятый манифест Stage E/E.1 (20 файлов, STAGE_E1_SHA256_
+    MANIFEST.txt);
+  * принятые тесты Stage F (4 файла, upstream
+    Samsung_V4_STAGE_F/candidate/tests — сверены с поставкой
+    Stage F final review: 12/12 хешей совпадают).
+
+Проверено файлов принятого состояния: 204
+ИЗМЕНЕНЫ (нарушения):                0
+ОТСУТСТВУЮТ (нарушения):             0
+НОВЫЕ файлы Stage G (допустимые):    9
+  + strategy_profiles/__init__.py
+  + strategy_profiles/manifest.py
+  + strategy_profiles/models.py
+  + strategy_profiles/registry.py
+  + strategy_profiles/resolver.py
+  + strategy_profiles/validation.py
+  + tests/test_stage_g_parity.py
+  + tests/test_stage_g_profiles.py
+  + tests/test_stage_g_switching.py
+
+RESULT: ZERO CHANGES — Stage A–F не изменены (OK)
+EXIT CODE: 0

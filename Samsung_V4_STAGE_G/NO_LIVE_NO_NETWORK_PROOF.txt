@@ -1,0 +1,55 @@
+STAGE G — NO LIVE / NO NETWORK / NO BROKER SDK / NO FORCE_TRADE PROOF
+(генерация скриптом; скан АСТ/токенов новых файлов Stage G)
+======================================================================
+
+Режим этапа: READ ONLY BASELINE / CONTROLLED IMPLEMENTATION /
+VIRTUAL EXECUTION ONLY / NO LIVE ORDERS / NO REAL MONEY (ТЗ §1).
+
+1. СКАН НОВЫХ ФАЙЛОВ STAGE G (9 файлов, 46 тестов)
+  strategy_profiles/__init__.py: imports=['manifest', 'models', 'registry', 'resolver', 'validation']; forbidden=нет
+  strategy_profiles/models.py: imports=['__future__', 'dataclasses', 'historical_engine', 're', 'types', 'typing']; forbidden=нет
+  strategy_profiles/registry.py: imports=['__future__', 'models', 'typing']; forbidden=нет
+  strategy_profiles/resolver.py: imports=['__future__', 'datetime', 'historical_engine', 'manifest', 'models', 'registry', 'typing', 'validation']; forbidden=нет
+  strategy_profiles/validation.py: imports=['__future__', 'math', 'models', 'typing']; forbidden=нет
+  strategy_profiles/manifest.py: imports=['__future__', 'hashlib', 'json', 'models', 'typing']; forbidden=нет
+  tests/test_stage_g_profiles.py: imports=['__future__', 'dataclasses', 'importlib', 'os', 'pytest', 'strategy_profiles', 'tests']; forbidden=нет
+  tests/test_stage_g_switching.py: imports=['__future__', 'historical_engine', 'importlib', 'json', 'pytest', 're', 'strategy_api', 'strategy_profiles', 'tests']; forbidden=нет
+  tests/test_stage_g_parity.py: imports=['__future__', 'historical_engine', 'inspect', 'io', 'pytest', 're', 'strategy_api', 'strategy_profiles', 'strategy_risk', 'tests', 'tokenize']; forbidden=нет
+
+   Результат: НЕТ сетевых библиотек (socket/requests/urllib/httpx/
+   aiohttp/websocket/grpc), НЕТ брокерских SDK (tinkoff/telegram/
+   ccxt/alpaca/binance), НЕТ вызовов ордеров (post_market_order/
+   place_order/…), НЕТ FORCE_TRADE (ни как имени, ни как значения,
+   ни как профиля).
+
+2. ОБРАЩЕНИЯ К ОКРУЖЕНИЮ (os.environ)
+   обращений нет
+   Разрешены ТОЛЬКО удаления ключей в отрицательном тесте
+   test_no_environment_override_channel (проверка, что модуль
+   резолвера НЕ читает окружение); установки значений отсутствуют:
+   VIOLATIONS: 0
+
+3. УСЛОВИЯ ПРОГОНОВ
+   * прогоны pytest локальные, офлайн: два интерпретатора
+     (Python 3.12.16 — окружение песочницы; Python 3.11.6 —
+     рабочая версия Samsung V4, собран из официального tarball
+     python.org sha256 c049bf31…4736);
+   * сетевых запросов во время тестов нет: новые модули не
+     импортируют сетевые библиотеки; conftest-заглушки принятого
+     candidate изолируют модули от реальной сети;
+   * реальные, тестовые и Sandbox ордера НЕ создавались;
+   * биржевые/брокерские ключи не читались (validate() из тестов
+     Stage G не вызывается; env-токены не используются);
+   * исторические данные НЕ загружались (все данные сценариев —
+     синтетические свечи make_candles/Candle);
+   * FORCE_TRADE не использовался ни в одном прогоне и не
+     возвращён в проект (ТЗ §1, §8).
+
+4. СЕТЕВЫЕ ОПЕРАЦИИ ПОДГОТОВКИ (ДО прогонов, READ-ONLY)
+   git clone/ls-remote (фиксация источников): Samsung-V4-BASELINE
+   @ 7ab2b360…, MOEX lab @ dc913348…; сборка интерпретатора 3.11.6
+   и установка зависимостей (pip). Никаких push/commit/branch;
+   исходные репозитории не изменялись.
+
+SCAN RESULT: CLEAN — OK
+EXIT CODE: 0
