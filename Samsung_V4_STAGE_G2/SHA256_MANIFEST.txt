@@ -1,0 +1,37 @@
+================================================================================
+SAMSUNG V4 — STAGE G.2 — SHA256 MANIFEST (манифест поставки)
+================================================================================
+Формат: SHA256  путь (относительно Samsung_V4_STAGE_G2/).
+Манифест покрывает ВСЕ файлы поставки, кроме самого манифеста
+(самохеширование невозможно); целостность манифеста проверяется
+хешем в финальном сообщении поставки.
+Окружение сборки: Python 3.11.6 (venv) / Python 3.12.16 (система);
+офлайн; рабочая копия репозитория не изменялась.
+
+6b0812fa5c7b12a7e9fc91287799010ba74432aee95a954046bdae92159c10a3  ADX_HYSTERESIS_AUDIT.md
+8c8de3ee96e4c9cacbb68da25cea5b6645689bfe3129f52a133c7eb6f63eb372  ARCHITECTURE.md
+8f8d03b542635fcb5c13ca55172ddd080afff0833d4e899e1861d6041da83c76  IDENTITY_DESIGN.md
+521eb0af1d6dded23432d570120cd246348b64f49a0b0ffbf5543b4d6b6e8cef  NO_CHANGES_STAGE_A_F_G_PROOF.txt
+df7ce7cd053cae6c8b81c9dd9bb13fdb15cdddb86f8033f9777758ee2ffe6eab  NO_LIVE_NO_NETWORK_PROOF.txt
+7311a068d698caf8181e5bc00002f48f4a865f6f27d670eb7c70c1d4ccfd3766  README_STAGE_G2.md
+fa23fd776c394aaaf8966f6a3e77ddba4161afd336564a1699e9034dfed91231  RESEARCH_RUN_SPEC.md
+8c56eff730ca8097713e1362733a3adca575b8310fe0a42dd96ef33aa60c4dfe  TEST_RESULTS.txt
+9c2e1fc737310e81caeabf1118ecd302ccf3af6f3fb1d29349ed30a23034f93c  candidate/research/__init__.py
+0c9846c21bfa73e125bd373a8e9af2f4f13d9aa3145709737655b9bb653e8b5c  candidate/research/identity_sidecar.py
+35dd567b6b345db486467e476a4cf2fd84bc6b9c68c76fd7624f65b9e0e823af  candidate/research/run_adapter.py
+3a43022d2b2610287c45b257aea0488869b4dd4f479ddec909142b92bf4f6ee1  candidate/research/run_spec.py
+9102aae43f0333f91f3d023faec6cf10e17de019a93ec68f6e35b51a6972d1ed  candidate/research/validation.py
+6e37335073654ec4001b1dd4692d25766765b5e9b8f9df9dce50d3047802afe0  candidate/tests/test_research_adx_semantics.py
+95e8ba795ca6e8c018d4cbce5814143644cf75b80b0f44ef740bc5ffbee1452c  candidate/tests/test_research_identity.py
+6ac3074d4fc1acdc224b408cf5e74d1770933e9ef9464b436b629b56ce109e30  candidate/tests/test_research_run_adapter.py
+1bc197685ccdced05c3f3eeb323e2e3c3287486d584c05f299357b7f84cd8464  candidate/tests/test_research_run_spec.py
+
+--------------------------------------------------------------------------------
+СВОДКА
+--------------------------------------------------------------------------------
+  файлов всего (без манифеста): 17
+    документация:               8
+    код research/:              5
+    тесты Stage G.2:            4
+  все хеши вычислены SHA-256 (binary, полный файл).
+================================================================================

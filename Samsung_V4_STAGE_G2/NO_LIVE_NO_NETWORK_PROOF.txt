@@ -1,0 +1,204 @@
+================================================================================
+SAMSUNG V4 — STAGE G.2 — NO LIVE / NO NETWORK / NO BROKER / NO ORDERS PROOF
+================================================================================
+Доказательство отсутствия запрещённых операций в реализации Stage G.2
+(ТЗ §3, §10, §12, §16). Проверки выполнены по ФАКТИЧЕСКОМУ содержимому
+новых файлов (скан токенов + разбор AST импортов + исполняемые фикс
+туры тестов).
+
+--------------------------------------------------------------------------------
+1. ОБЛАСТЬ ПРОВЕРКИ — НОВЫЕ ФАЙЛЫ STAGE G.2 (единственное развитие)
+--------------------------------------------------------------------------------
+
+  research/__init__.py                       sha256=9c2e1fc737310e81caeabf1118ecd302…
+  research/run_spec.py                       sha256=3a43022d2b2610287c45b257aea04888…
+  research/run_adapter.py                    sha256=35dd567b6b345db486467e476a4cf2fd…
+  research/identity_sidecar.py               sha256=0c9846c21bfa73e125bd373a8e9af2f4…
+  research/validation.py                     sha256=9102aae43f0333f91f3d023faec6cf10…
+  tests/test_research_run_spec.py            sha256=1bc197685ccdced05c3f3eeb323e2e3c…
+  tests/test_research_run_adapter.py         sha256=6ac3074d4fc1acdc224b408cf5e74d17…
+  tests/test_research_identity.py            sha256=95e8ba795ca6e8c018d4cbce58141436…
+  tests/test_research_adx_semantics.py       sha256=6e37335073654ec4001b1dd4692d2576…
+
+--------------------------------------------------------------------------------
+2. СТАТИЧЕСКИЙ СКАН ЗАПРЕЩЁННЫХ ТОКЕНОВ (полные тексты файлов)
+--------------------------------------------------------------------------------
+Категория «сеть»: socket, urllib, urlopen, requests, http.client, httpx, aiohttp, websocket, ftplib, telnetlib, smtplib, asyncio.open, curl, subprocess
+Категория «брокер/SDK»: t_tech, tinkoff, grpc, InvestApiClient, BrokerClient, sdk, create_sandbox, activate_sandbox, SandboxExecution, telegram
+Категория «ордера/LIVE»: place_order, post_order, create_order, submit_order, cancel_order, orders_endpoint, FORCE_TRADE =, FORCE_TRADE=True, enable_sandbox, LIVE_MODE, real_money
+Категория «загрузка данных»: download, MOEX, ISSAPI, iss.moex, history_price, yfinance, TINKOFF_API, api_key, TOKEN
+
+  Разбор (см. раздел 4): всего попаданий 52;
+
+  в продуктовых модулях research/: 0 (ожидается 0);
+
+  по категориям брокер/SDK, ордера/LIVE, загрузка данных: 
+  0 (ожидается 0).
+
+
+  Все остальные попадания — токен socket в тестовых
+
+  файлах: это сам механизм ЗАПРЕТА сети (раздел 5).
+
+  · tests/test_research_run_spec.py:33 token='socket'
+  · tests/test_research_run_spec.py:35 token='socket'
+  · tests/test_research_run_spec.py:35 token='socket'
+  · tests/test_research_run_spec.py:41 token='socket'
+  · tests/test_research_run_spec.py:41 token='socket'
+  · tests/test_research_run_spec.py:42 token='socket'
+  · tests/test_research_run_spec.py:43 token='socket'
+  · tests/test_research_run_spec.py:43 token='socket'
+  · tests/test_research_run_spec.py:47 token='socket'
+  · tests/test_research_run_spec.py:49 token='socket'
+  · tests/test_research_run_spec.py:53 token='socket'
+  · tests/test_research_run_spec.py:53 token='socket'
+  · tests/test_research_run_spec.py:54 token='socket'
+  · tests/test_research_run_adapter.py:34 token='socket'
+  · tests/test_research_run_adapter.py:36 token='socket'
+  · tests/test_research_run_adapter.py:36 token='socket'
+  · tests/test_research_run_adapter.py:42 token='socket'
+  · tests/test_research_run_adapter.py:42 token='socket'
+  · tests/test_research_run_adapter.py:43 token='socket'
+  · tests/test_research_run_adapter.py:44 token='socket'
+  · tests/test_research_run_adapter.py:44 token='socket'
+  · tests/test_research_run_adapter.py:48 token='socket'
+  · tests/test_research_run_adapter.py:50 token='socket'
+  · tests/test_research_run_adapter.py:54 token='socket'
+  · tests/test_research_run_adapter.py:54 token='socket'
+  · tests/test_research_run_adapter.py:55 token='socket'
+  · tests/test_research_identity.py:41 token='socket'
+  · tests/test_research_identity.py:43 token='socket'
+  · tests/test_research_identity.py:43 token='socket'
+  · tests/test_research_identity.py:49 token='socket'
+  · tests/test_research_identity.py:49 token='socket'
+  · tests/test_research_identity.py:50 token='socket'
+  · tests/test_research_identity.py:51 token='socket'
+  · tests/test_research_identity.py:51 token='socket'
+  · tests/test_research_identity.py:55 token='socket'
+  · tests/test_research_identity.py:57 token='socket'
+  · tests/test_research_identity.py:61 token='socket'
+  · tests/test_research_identity.py:61 token='socket'
+  · tests/test_research_identity.py:62 token='socket'
+  · tests/test_research_adx_semantics.py:57 token='socket'
+  · tests/test_research_adx_semantics.py:59 token='socket'
+  · tests/test_research_adx_semantics.py:59 token='socket'
+  · tests/test_research_adx_semantics.py:65 token='socket'
+  · tests/test_research_adx_semantics.py:65 token='socket'
+  · tests/test_research_adx_semantics.py:66 token='socket'
+  · tests/test_research_adx_semantics.py:67 token='socket'
+  · tests/test_research_adx_semantics.py:67 token='socket'
+  · tests/test_research_adx_semantics.py:71 token='socket'
+  · tests/test_research_adx_semantics.py:73 token='socket'
+  · tests/test_research_adx_semantics.py:77 token='socket'
+  · tests/test_research_adx_semantics.py:77 token='socket'
+  · tests/test_research_adx_semantics.py:78 token='socket'
+--------------------------------------------------------------------------------
+3. ИНВЕНТАРЬ ИМПОРТОВ НОВЫХ МОДУЛЕЙ (AST-разбор, без сокрытия)
+--------------------------------------------------------------------------------
+Разрешено: стандартная библиотека Python 3.11.6 + ПРИНЯТЫЕ модули проекта
+(historical_engine, strategy_profiles, strategies.legacy_samsung_v4,
+ strategy_api). Любой другой импорт отсутствует.
+
+  research/__init__.py:
+    - run_adapter
+    - run_spec
+    - validation
+
+  research/run_spec.py:
+    - __future__
+    - dataclasses
+    - hashlib
+    - json
+    - strategies.legacy_samsung_v4.profiles
+    - typing
+    - validation
+
+  research/run_adapter.py:
+    - __future__
+    - dataclasses
+    - historical_engine.data_feed
+    - historical_engine.engine
+    - historical_engine.models
+    - identity_sidecar
+    - platform
+    - run_spec
+    - strategies.legacy_samsung_v4.strategy
+    - strategy_profiles.models
+    - strategy_profiles.registry
+    - strategy_profiles.resolver
+    - typing
+    - validation
+
+  research/identity_sidecar.py:
+    - __future__
+    - datetime
+    - historical_engine.models
+    - os
+    - tempfile
+    - typing
+    - validation
+
+  research/validation.py:
+    - __future__
+    - math
+    - re
+    - typing
+
+--------------------------------------------------------------------------------
+4. РАЗБОР ПОПАДАНИЙ (все — механизм БЛОКИРОВКИ сети в тестах)
+--------------------------------------------------------------------------------
+Все попадания — токен `socket` в 4 тестовых файлах Stage G.2; это
+СОБСТВЕННО механизм запрета сети (автофикстура _no_network): import socket,
+socket.socket = _BlockedSocket, socket.create_connection = … . Создание
+ЛЮБОГО сокета приводит к AssertionError — это и есть исполняемое
+доказательство запрета сети.
+
+  попадания в продуктовых модулях research/: 0 (ожидается 0)
+  попадания по категориям «брокер/SDK», «ордера/LIVE»,
+  «загрузка данных»:                          0 (ожидается 0)
+
+Исключений нет: в продуктовом коде Stage G.2 запрещённых токенов нет.
+
+
+--------------------------------------------------------------------------------
+5. ИСПОЛНИТЕЛЬНОЕ ДОКАЗАТЕЛЬСТВО: ТЕСТЫ ФИЗИЧЕСКИ БЛОКИРУЮТ СОКЕТЫ
+--------------------------------------------------------------------------------
+Каждый из 4 новых тестовых файлов содержит автофикстуру _no_network
+(выполняется перед КАЖДЫМ тестом):
+
+  class _BlockedSocket(socket.socket):
+      def __init__(self, *args, **kwargs):
+          raise AssertionError("сетевые операции запрещены ...")
+
+  socket.socket = _BlockedSocket          # создание ЛЮБОГО сокета -> отказ
+  socket.create_connection = _blocked_create
+
+Таким образом, в течение каждого из 82 тестов Stage G.2 ни один сетевой
+вызов невозможен; попытка привела бы к падению теста. Исполнено: все 82
+теста прошли (TEST_RESULTS.txt) — ни одна сетевая операция не произошла.
+В тестах используется ТОЛЬКО детерминированная синтетика; фид собирается
+принятым HistoricalDataFeed.from_candles; никакой загрузки данных.
+
+--------------------------------------------------------------------------------
+5. ИСПОЛНЕНИЕ: ТОЛЬКО ВИРТУАЛЬНОЕ, ТОЛЬКО ПРИНЯТЫЙ ДВИЖОК
+--------------------------------------------------------------------------------
+Единственный путь исполнения — принятый BacktestEngine (Stage E) на
+синтетических свечах: никакой брокер, никакие ордера, никакие LIVE/SANDBOX
+операции. Токен FORCE_TRADE встречается ТОЛЬКО в негативных проверках
+(тест подтверждает ОТКЛОНЕНИЕ попытки подставить FORCE_TRADE в spec —
+force_trade как неизвестный ключ отклоняется ResearchSpecError) и в
+комментариях о его отсутствии; ни одного способа АКТИВИРОВАТЬ
+FORCE_TRADE в новых файлах нет (скан категории «ордера/LIVE» чист).
+
+--------------------------------------------------------------------------------
+6. ВЫВОД
+--------------------------------------------------------------------------------
+- Сеть: отсутствует (0 токенов; импорты чисты; сокеты заблокированы).
+- Брокер/SDK/T-Invest/MOEX: отсутствуют (0 токенов, 0 импортов).
+- Ордера (реальные или виртуальные брокерские): не создаются.
+- LIVE/SANDBOX исполнение: отсутствует; только принятый исторический
+  движок на синтетике.
+- Загрузка исторических данных: отсутствует.
+- FORCE_TRADE: не существует ни как профиль, ни как режим, ни как
+  способ тестирования (негативная проверка отклонения включена).
+================================================================================
