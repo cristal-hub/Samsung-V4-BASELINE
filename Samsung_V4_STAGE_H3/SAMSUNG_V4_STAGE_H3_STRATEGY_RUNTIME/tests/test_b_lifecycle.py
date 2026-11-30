@@ -109,9 +109,19 @@ def test_reset_status_and_reinitialization(
     assert instance.state_payload()["event_stream_epoch"] == 2
     assert instance.state_payload()["last_event"] is None
     assert instance.state_payload()["processed_event_ids"] == []
-    assert len(instance.execution_trace()) == 1  # единственная запись о сбросе
-    assert instance.execution_trace()[0]["kind"] == "reset"
-    assert instance.execution_trace()[0]["stream_epoch_after"] == 2
+    # Append-only журнал (финальная корректировка H.3.1): история
+    # ранее успешно обработанных событий СОХРАНЯЕТСЯ, запись сброса
+    # ДОБАВЛЕНА В КОНЕЦ журнала (не заменяет предыдущие записи).
+    trace = instance.execution_trace()
+    assert len(trace) == 2  # запись события 1 + запись сброса
+    assert trace[0]["kind"] == "event"
+    assert trace[0]["event_id"] == "evt-0001"
+    assert trace[0]["sequence_number"] == 1
+    assert trace[0]["stream_epoch"] == 1
+    assert trace[1]["kind"] == "reset"
+    assert trace[1]["trigger"] == "api"
+    assert trace[1]["stream_epoch_after"] == 2
+    assert trace[-1]["kind"] == "reset"  # запись сброса — последняя
     instance.initialize()  # RESET -> INITIALIZED (поток сохраняется: 2)
     assert instance.lifecycle_status is LifecycleStatus.INITIALIZED
     assert instance.state_version == 4
@@ -123,12 +133,117 @@ def test_reset_status_and_reinitialization(
                                            {"price": 10.0}, stream_epoch=2))
     assert instance.state_version == 5
     assert instance.state_payload()["events_processed"] == 1
+    # Журнал переживает initialize() (append-only, финальная
+    # корректировка H.3.1) и продолжается записью события НОВОГО
+    # потока в конце того же журнала.
+    trace = instance.execution_trace()
+    assert len(trace) == 3
+    assert [entry["kind"] for entry in trace] == \
+        ["event", "reset", "event"]
+    assert trace[2]["sequence_number"] == 1
+    assert trace[2]["stream_epoch"] == 2
     # Событие СТАРОГО потока (epoch 1) больше не принимается даже с
     # «правильным» sequence_number — неоднозначность исключена.
     with pytest.raises(OutOfOrderEvent):
         instance.process_event(canonical_event(2, RuntimeEventType.MARKET_DATA_UPDATE,
                                                {"price": 11.0}, stream_epoch=1))
     assert instance.state_payload()["events_processed"] == 1
+
+
+def test_api_reset_preserves_trace_history_and_appends_reset_record(
+        active_instance):
+    """Финальная корректировка H.3.1 (требования 1-2 и 5 ТЗ): API
+    reset() НЕ заменяет журнал исполнения.
+
+    После НЕСКОЛЬКИХ успешно обработанных событий:
+      * все предыдущие записи событий сохраняются ПОБИТОВО;
+      * запись сброса добавлена В КОНЕЦ журнала (последняя запись);
+      * журнал переживает initialize() и продолжается записью события
+        нового потока (тот же append-only журнал).
+    """
+    instance = active_instance
+    instance.process_event(
+        canonical_event(1, RuntimeEventType.SESSION_STARTED, {}))
+    instance.process_event(
+        canonical_event(2, RuntimeEventType.MARKET_DATA_UPDATE,
+                        {"price": 100.0}))
+    instance.process_event(
+        canonical_event(3, RuntimeEventType.MARKET_DATA_UPDATE,
+                        {"price": 101.0}))
+    history = instance.execution_trace()
+    assert len(history) == 3
+    assert [entry["kind"] for entry in history] == ["event"] * 3
+    instance.reset()
+    trace = instance.execution_trace()
+    # История сохранена (записи 1-3 неизменны, порядок прежний).
+    assert len(trace) == 4
+    for index, record in enumerate(history):
+        assert trace[index] == record
+    # Запись сброса — последняя запись журнала.
+    assert [entry["kind"] for entry in trace] == \
+        ["event", "event", "event", "reset"]
+    reset_record = trace[-1]
+    assert reset_record["trigger"] == "api"
+    assert reset_record["state_version_after"] == 5  # 1 + 3 события + reset
+    assert reset_record["stream_epoch_after"] == 2
+    # Журнал переживает повторную инициализацию (очистки нет).
+    instance.initialize()
+    instance.start()
+    assert len(instance.execution_trace()) == 4
+    assert instance.execution_trace()[-1]["kind"] == "reset"
+    # Первое событие нового потока добавлено В КОНЕЦ того же журнала.
+    instance.process_event(canonical_event(1, RuntimeEventType.MARKET_DATA_UPDATE,
+                                           {"price": 102.0}, stream_epoch=2))
+    trace = instance.execution_trace()
+    assert len(trace) == 5
+    assert [entry["kind"] for entry in trace] == \
+        ["event", "event", "event", "reset", "event"]
+    assert trace[-1]["sequence_number"] == 1
+    assert trace[-1]["stream_epoch"] == 2
+
+
+def test_execution_trace_returns_deeply_immutable_journal(active_instance):
+    """Финальная корректировка H.3.1 (требования 3-4 ТЗ): неизменяемость
+    возвращаемого execution_trace().
+
+    Повторное получение журнала (и любое ранее выданное представление)
+    не позволяет изменить внутренний журнал: кортеж и каждая запись
+    (включая вложенные block_outputs) заморожены — попытки записи
+    отклоняются TypeError; после сброса ранее выданное представление
+    остаётся прежним (append-only).
+    """
+    instance = active_instance
+    instance.process_event(
+        canonical_event(1, RuntimeEventType.MARKET_DATA_UPDATE,
+                        {"price": 100.0}))
+    trace = instance.execution_trace()
+    assert len(trace) == 1
+    # Замена элемента кортежа невозможна (tuple).
+    with pytest.raises(TypeError):
+        trace[0] = {}  # type: ignore[index]
+    # Мутация записи невозможна (замороженный mapping).
+    with pytest.raises(TypeError):
+        trace[0]["kind"] = "hacked"
+    # Мутация вложенного содержимого невозможна (глубокая заморозка).
+    with pytest.raises(TypeError):
+        trace[0]["block_outputs"]["counter"] = {"count": 999}
+    # Повторное получение — то же неизменяемое содержимое; попытки
+    # мутации не влияют на внутренний журнал.
+    again = instance.execution_trace()
+    with pytest.raises(TypeError):
+        again[0]["event_id"] = "mutated"
+    assert instance.execution_trace() == trace
+    assert instance.execution_trace()[0]["kind"] == "event"
+    assert instance.execution_trace()[0]["event_id"] == "evt-0001"
+    assert instance.execution_trace()[0]["block_outputs"] == \
+        trace[0]["block_outputs"]
+    # Ранее выданное представление не меняется при росте журнала.
+    instance.reset()
+    assert len(trace) == 1
+    assert trace[0]["kind"] == "event"           # прежнее представление цело
+    assert len(instance.execution_trace()) == 2   # журнал вырос: +запись сброса
+    assert [entry["kind"]
+            for entry in instance.execution_trace()] == ["event", "reset"]
 
 
 def test_reset_from_completed_and_failed_restores_usability(

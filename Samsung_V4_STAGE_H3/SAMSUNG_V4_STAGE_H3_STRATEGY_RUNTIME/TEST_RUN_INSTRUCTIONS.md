@@ -1,4 +1,5 @@
-# SAMSUNG V4 — STAGE H.3 (точечные корректировки H.3.1) — TEST RUN INSTRUCTIONS
+# SAMSUNG V4 — STAGE H.3 (корректировки H.3.1, включая финальную
+# корректировку контракта журнала) — TEST RUN INSTRUCTIONS
 # Инструкция локального запуска тестов
 
 ## 1. Требования
@@ -34,7 +35,7 @@ COMPATIBILITY_REPORT §3).
 cd Samsung_V4_STAGE_H3/SAMSUNG_V4_STAGE_H3_STRATEGY_RUNTIME
 
 python3.11 -m pytest tests/ -q
-# ожидание: 146 passed
+# ожидание: 150 passed
 ```
 
 На Python 3.11.6 (проверено владельцем окружение):
@@ -83,7 +84,7 @@ python3.11 -m pytest tests/ -q
 # ожидание: 30 passed
 ```
 
-Итого по всем этапам: 393 passed + 1 skipped (159+1 + 58 + 30 + 146).
+Итого по всем этапам: 397 passed + 1 skipped (159+1 + 58 + 30 + 150).
 
 ## 6. Проверка неизменности предыдущих этапов
 

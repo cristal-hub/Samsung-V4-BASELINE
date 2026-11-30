@@ -65,13 +65,25 @@ def _state_content(instance):
     return payload
 
 
-def _trace_content(instance):
-    """Контент журнала без аудиторских счётчиков (для replay-сравнений)."""
-    entries = jsonable(instance.execution_trace())
+def _trace_content_of_current_epoch(instance):
+    """Контент журнала ТЕКУЩЕГО потока без аудиторских счётчиков.
+
+    Финальная корректировка H.3.1: журнал append-only, после сброса
+    он содержит историю прежнего потока и запись сброса, поэтому
+    вычислительный контент сравнивается по СЕГМЕНТУ ТЕКУЩЕГО потока
+    (записи событий с stream_epoch == текущий epoch; запись сброса —
+    аудиторская, в вычислительный контент не входит).
+    """
+    current_epoch = instance.state_payload()["event_stream_epoch"]
+    entries = [
+        jsonable(entry)
+        for entry in instance.execution_trace()
+        if entry["kind"] == "event"
+        and entry["stream_epoch"] == current_epoch
+    ]
     for entry in entries:
         entry.pop("state_version_after", None)
         entry.pop("stream_epoch", None)
-        entry.pop("stream_epoch_after", None)
     return entries
 
 
@@ -170,7 +182,20 @@ def test_replay_after_reset_matches_fresh_run(
     _run_full_sequence(replayed, stream_epoch=2)
     # Одинаковый контент состояния после replay.
     assert _state_content(replayed) == _state_content(fresh)
-    assert _trace_content(replayed) == _trace_content(fresh)
+    # Append-only журнал (финальная корректировка H.3.1): журнал
+    # replayed содержит историю epoch 1 (5 записей), запись сброса
+    # и события epoch 2 (5 записей); свежий прогон — 5 записей epoch 1.
+    replay_trace = replayed.execution_trace()
+    assert len(replay_trace) == 11
+    assert [entry["kind"] for entry in replay_trace] == \
+        ["event"] * 5 + ["reset"] + ["event"] * 5
+    assert replay_trace[5]["trigger"] == "api"
+    assert replay_trace[5]["stream_epoch_after"] == 2
+    # Вычислительный контент журнала ТЕКУЩЕГО потока совпадает с
+    # журналом свежего прогона (запись сброса — аудиторская, история
+    # прежнего потока — законная часть append-only журнала replayed).
+    assert _trace_content_of_current_epoch(replayed) == \
+        _trace_content_of_current_epoch(fresh)
     # Версия монотонна: 8 (после reset+init) + 5 событий = 13.
     assert replayed.state_version == 13
 
@@ -200,6 +225,21 @@ def test_replay_with_reset_is_deterministic_including_epoch(
     # Полное состояние (вместе с аудиторскими счётчиками) совпадает.
     assert first.state_sha256() == second.state_sha256()
     assert _canonical(first.snapshot()) == _canonical(second.snapshot())
+    # Финальная корректировка H.3.1: replay детерминирован ВМЕСТЕ С
+    # ЗАПИСЯМИ СБРОСА — полный append-only журнал (история epoch 1 +
+    # запись сброса + события epoch 2) побитово совпадает у двух
+    # экземпляров, исполнивших одинаковую последовательность операций.
+    assert _canonical(first.execution_trace()) == \
+        _canonical(second.execution_trace())
+    trace = first.execution_trace()
+    assert len(trace) == 11
+    assert [entry["kind"] for entry in trace] == \
+        ["event"] * 5 + ["reset"] + ["event"] * 5
+    assert trace[5]["trigger"] == "api"
+    assert trace[5]["stream_epoch_after"] == 2
+    assert trace[6]["sequence_number"] == 1
+    assert trace[6]["stream_epoch"] == 2
+    assert trace[-1]["stream_epoch"] == 2
 
 
 def test_interleaved_instances_match_solo_runs(

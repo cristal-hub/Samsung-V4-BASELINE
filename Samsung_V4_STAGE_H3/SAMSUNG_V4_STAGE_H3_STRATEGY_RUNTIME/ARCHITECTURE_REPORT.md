@@ -90,7 +90,7 @@ Stage H.3 — Strategy Runtime
 | `runtime_test_blocks/__init__.py` | экспорт тестовых блоков |
 | `runtime_test_blocks/technical.py` | 3 нейтральных технических блока |
 | `runtime_test_blocks/data/runtime_test_fixture_catalog_v1.json` | fixture-каталог (catalog_kind=test_fixtures) |
-| `tests/*` (9 файлов + conftest + 2 вспомогательных) | 146 тестов |
+| `tests/*` (9 файлов + conftest + 2 вспомогательных) | 150 тестов |
 | 11 документов поставки | см. README §2 |
 
 ИЗМЕНЯЕМЫЕ ФАЙЛЫ ПРЕДЫДУЩИХ ЭТАПОВ: ОТСУТСТВУЮТ (доказательство —

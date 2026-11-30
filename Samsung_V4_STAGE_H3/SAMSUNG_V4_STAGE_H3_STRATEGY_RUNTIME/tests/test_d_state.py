@@ -194,6 +194,44 @@ def test_restore_does_not_change_lifecycle_status_implicitly(
     assert target.state_payload()["events_processed"] == 3
 
 
+def test_restore_preserves_append_only_journal(
+        manager, definition, profile, passport, specification_registry,
+        executive_registry):
+    """Финальная корректировка H.3.1: restore НЕ очищает журнал.
+
+    В штатном потоке подготовки журнал цели пуст по построению
+    (restore направлен в заранее подготовленный INITIALIZED-экземпляр).
+    Если экземпляр до restore прошёл цикл сброса, его append-only
+    журнал СОХРАНЯЕТСЯ (запись сброса не удаляется) и продолжается
+    записями восстановленного исполнения. stream_epoch записи события —
+    поток ВОССТАНОВЛЕННОГО состояния (epoch 1 snapshot); запись сброса
+    в журнале относится к прежнему потоку цели: append-only журнал
+    отражает всё исполнение ДАННОГО объекта.
+    """
+    source, target, snapshot = _make_restorable_pair(
+        manager, definition, profile, passport, specification_registry,
+        executive_registry)
+    # Цель проходит цикл сброса ДО восстановления: журнал содержит
+    # запись сброса (append-only).
+    target.reset()
+    assert [entry["kind"] for entry in target.execution_trace()] == ["reset"]
+    target.initialize()
+    # initialize() из RESET журнал не очищает.
+    assert [entry["kind"] for entry in target.execution_trace()] == ["reset"]
+    target.restore_snapshot(snapshot)
+    # restore журнал не очищает: запись сброса сохранена.
+    assert [entry["kind"] for entry in target.execution_trace()] == ["reset"]
+    assert len(target.execution_trace()) == 1
+    target.start()
+    result = target.process_event(canonical_event(
+        3, RuntimeEventType.MARKET_DATA_UPDATE, {"price": 101.5}))
+    assert result.sequence_number == 3
+    trace = target.execution_trace()
+    assert [entry["kind"] for entry in trace] == ["reset", "event"]
+    assert trace[-1]["sequence_number"] == 3
+    assert trace[-1]["stream_epoch"] == 1
+
+
 def test_restore_rejects_foreign_identity(
         manager, definition, profile, passport, specification_registry,
         executive_registry):

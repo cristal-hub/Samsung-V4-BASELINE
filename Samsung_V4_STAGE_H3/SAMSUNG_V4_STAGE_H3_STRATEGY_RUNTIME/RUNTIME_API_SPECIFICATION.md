@@ -189,6 +189,15 @@ class RuntimeInstance:
     state_payload() -> Mapping|None     # read-only canonical payload
     state_sha256() -> str|None          # отпечаток состояния
     execution_trace() -> tuple[Mapping, ...]
+        # [финальная корректировка H.3.1] append-only журнал исполнения
+        # ВЕСЬ срок жизни объекта: reset()/RESET_REQUESTED ДОБАВЛЯЮТ
+        # запись о сбросе В КОНЕЦ (история обработанных событий
+        # сохраняется); initialize()/restore журнал не очищают;
+        # кортеж и каждая запись глубоко заморожены (deep_freeze) —
+        # попытка изменить журнал или запись через возвращённое
+        # значение отклоняется TypeError; повторное получение и ранее
+        # выданные представления не позволяют изменить внутренний
+        # журнал
     # атрибуты-свойства: см. ARCHITECTURE_REPORT §4
 
 @dataclass(frozen=True)

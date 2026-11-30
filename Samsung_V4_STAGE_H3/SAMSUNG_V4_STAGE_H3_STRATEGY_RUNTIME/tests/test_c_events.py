@@ -337,9 +337,19 @@ def test_reset_requested_event_performs_controlled_reset(active_instance):
     assert instance.state_payload()["event_stream_epoch"] == 2
     assert instance.state_payload()["events_processed"] == 0
     assert instance.state_payload()["processed_event_ids"] == []
-    assert len(instance.execution_trace()) == 1
-    assert instance.execution_trace()[0]["trigger"] == "event"
-    assert instance.execution_trace()[0]["stream_epoch_after"] == 2
+    # Append-only журнал (финальная корректировка H.3.1): история
+    # ранее успешно обработанных событий СОХРАНЯЕТСЯ, запись сброса
+    # ДОБАВЛЕНА В КОНЕЦ журнала (не заменяет предыдущие записи).
+    trace = instance.execution_trace()
+    assert len(trace) == 2  # запись события 1 + запись сброса
+    assert trace[0]["kind"] == "event"
+    assert trace[0]["event_id"] == "evt-0001"
+    assert trace[1]["kind"] == "reset"
+    assert trace[1]["trigger"] == "event"
+    assert trace[1]["event_id"] == "evt-reset"
+    assert trace[1]["sequence_number"] == 2
+    assert trace[1]["stream_epoch_after"] == 2
+    assert trace[-1]["kind"] == "reset"  # запись сброса — последняя
     # После сброса обработка запрещена до повторной инициализации
     # (в том числе события НОВОГО потока).
     with pytest.raises(Exception):
@@ -353,6 +363,65 @@ def test_reset_requested_event_performs_controlled_reset(active_instance):
                                            {"price": 100.0}, stream_epoch=2))
     assert instance.state_payload()["events_processed"] == 1
     assert instance.state_payload()["blocks"]["counter"] == {"count": 1}
+    # Журнал продолжен записью события нового потока (append-only,
+    # финальная корректировка H.3.1: initialize() журнал не очищает).
+    trace = instance.execution_trace()
+    assert [entry["kind"] for entry in trace] == \
+        ["event", "reset", "event"]
+    assert trace[2]["stream_epoch"] == 2
+
+
+def test_reset_requested_preserves_trace_history_and_appends_reset_record(
+        active_instance):
+    """Финальная корректировка H.3.1 (требования 1-2 и 5 ТЗ):
+    RESET_REQUESTED НЕ заменяет журнал исполнения.
+
+    После НЕСКОЛЬКИХ успешно обработанных событий:
+      * все предыдущие записи событий сохраняются ПОБИТОВО;
+      * запись сброса (trigger="event") — последняя запись журнала;
+      * после initialize()+start() журнал продолжается записью события
+        нового потока (тот же append-only журнал).
+    """
+    instance = active_instance
+    instance.process_event(
+        canonical_event(1, RuntimeEventType.SESSION_STARTED, {}))
+    instance.process_event(
+        canonical_event(2, RuntimeEventType.MARKET_DATA_UPDATE,
+                        {"price": 100.0}))
+    instance.process_event(
+        canonical_event(3, RuntimeEventType.BAR_CLOSED, {"bar": BAR_1}))
+    history = instance.execution_trace()
+    assert len(history) == 3
+    assert [entry["kind"] for entry in history] == ["event"] * 3
+    result = instance.process_event(canonical_event(
+        4, RuntimeEventType.RESET_REQUESTED, {}, event_id="evt-reset-final"))
+    assert result.kind == "reset"
+    trace = instance.execution_trace()
+    # История сохранена (записи 1-3 неизменны, порядок прежний).
+    assert len(trace) == 4
+    for index, record in enumerate(history):
+        assert trace[index] == record
+    # Запись сброса — последняя запись журнала.
+    assert [entry["kind"] for entry in trace] == \
+        ["event", "event", "event", "reset"]
+    reset_record = trace[-1]
+    assert reset_record["trigger"] == "event"
+    assert reset_record["event_id"] == "evt-reset-final"
+    assert reset_record["sequence_number"] == 4
+    assert reset_record["state_version_after"] == 5  # 1 + 3 события + reset
+    assert reset_record["stream_epoch_after"] == 2
+    # Продолжение после сброса: тот же журнал дополняется записью
+    # события нового потока (инициализация журнал не очищает).
+    instance.initialize()
+    instance.start()
+    instance.process_event(canonical_event(1, RuntimeEventType.MARKET_DATA_UPDATE,
+                                           {"price": 105.0}, stream_epoch=2))
+    trace = instance.execution_trace()
+    assert len(trace) == 5
+    assert [entry["kind"] for entry in trace] == \
+        ["event", "event", "event", "reset", "event"]
+    assert trace[-1]["sequence_number"] == 1
+    assert trace[-1]["stream_epoch"] == 2
 
 
 def test_duplicate_reset_requested_rejected_no_bypass(active_instance):

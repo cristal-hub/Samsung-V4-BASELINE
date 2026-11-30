@@ -1,4 +1,5 @@
-# SAMSUNG V4 — STAGE H.3 (точечные корректировки H.3.1) — README
+# SAMSUNG V4 — STAGE H.3 (корректировки H.3.1: точечные исправления +
+# финальная корректировка контракта журнала) — README
 # STRATEGY RUNTIME
 ## Stateful, Isolated, Deterministic Strategy Execution Core
 
@@ -6,8 +7,9 @@
 исполнения стратегических определений с управлением жизненным циклом и
 ИЗОЛИРОВАННЫМ состоянием экземпляров.
 
-Статус: РЕАЛИЗОВАНО И ПРОТЕСТИРОВАНО — 146 тестов H.3 (включая 46
-новых/расширенных тестов корректировок H.3.1), все зелёные на Python
+Статус: РЕАЛИЗОВАНО И ПРОТЕСТИРОВАНО — 150 тестов H.3 (включая 46
+новых/расширенных тестов точечных корректировок H.3.1 и 4 теста
+финальной корректировки контракта журнала), все зелёные на Python
 3.11.6 и 3.12.16; полная регрессия принятой базы (H.2: 159 passed +
 1 skipped, H.2.1: 58 passed, H.2.1.1: 30 passed) зелёная без изменений;
 файлы предыдущих этапов не изменены (SHA-256 до/после — ноль
@@ -51,6 +53,16 @@
 5. **Формат**: schema состояния/snapshot подняты до v2 (добавлено
    обязательное поле event_stream_epoch); автоматической миграции v1->v2
    нет (fail-closed, StateVersionMismatch).
+6. **Финальная корректировка контракта журнала** [ТЗ «H.3.1 — FINAL
+   TRACE CONTRACT CORRECTION»]: execution_trace() — append-only журнал
+   ВЕСЬ срок жизни объекта; API reset() и RESET_REQUESTED ДОБАВЛЯЮТ
+   запись о сбросе В КОНЕЦ журнала (история ранее успешно обработанных
+   событий сохраняется, запись сброса — последняя); initialize() и
+   restore журнал не очищают; кортеж и каждая запись глубоко заморожены
+   (deep_freeze) — повторное получение журнала и ранее выданные
+   представления не позволяют изменить внутренний журнал; replay
+   детерминирован вместе с записями сброса. Полный отчёт —
+   FINAL_TRACE_CORRECTION_REPORT.md.
 
 Ограничения этапа соблюдены полностью: READ ONLY BASELINE; ни одного
 изменения H.1, H.1.1, H.2, H.2.1, H.2.1.1, G.2 и Stage E; ни сети, ни
@@ -113,7 +125,9 @@ Samsung_V4_STAGE_H3/SAMSUNG_V4_STAGE_H3_STRATEGY_RUNTIME/
 ├── TEST_RUN_INSTRUCTIONS.md                  (ТЗ §18.14)
 ├── SHA256_MANIFEST.txt                       (ТЗ §18.12, пересчитан)
 ├── TARGETED_CORRECTIONS_REPORT.md            (отчёт о точечных изменениях H.3.1)
+├── FINAL_TRACE_CORRECTION_REPORT.md          (отчёт о финальной корректировке журнала H.3.1)
 ├── TEST_RESULTS_H3_CORRECTIONS.txt           (полные результаты прогонов)
+├── TEST_RESULTS_H3_1_FINAL_TRACE.txt         (полные результаты прогонов после финальной корректировки)
 ├── strategy_runtime/                         (исходный код Runtime)
 │   ├── __init__.py, errors.py, identity.py, lifecycle.py,
 │   ├── events.py, state.py, blocks.py, instance.py,
@@ -121,7 +135,7 @@ Samsung_V4_STAGE_H3/SAMSUNG_V4_STAGE_H3_STRATEGY_RUNTIME/
 ├── runtime_test_blocks/                      (технические тестовые блоки)
 │   ├── __init__.py, technical.py
 │   └── data/runtime_test_fixture_catalog_v1.json
-└── tests/                                    (146 тестов H.3)
+└── tests/                                    (150 тестов H.3)
     ├── conftest.py (fail-closed гейт интеграции), h3_test_fixtures.py,
     ├── tests_helpers.py,
     ├── test_a_identity.py, test_b_lifecycle.py, test_c_events.py,
@@ -156,7 +170,9 @@ Samsung_V4_STAGE_H3/SAMSUNG_V4_STAGE_H3_STRATEGY_RUNTIME/
    восстанавливаются); lifecycle экземпляра не меняется.
 7. RESET (API или событие RESET_REQUESTED) пересоздаёт состояние,
    продолжая state_version монотонно и [H.3.1] начиная НОВЫЙ поток
-   событий (event_stream_epoch + 1; последовательность — с 1).
+   событий (event_stream_epoch + 1; последовательность — с 1); запись
+   о сбросе ДОБАВЛЯЕТСЯ В КОНЕЦ append-only журнала (история обработанных
+   событий сохраняется — финальная корректировка H.3.1).
 
 ## 4. Главные гарантии (проверены тестами)
 

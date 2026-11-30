@@ -1,6 +1,7 @@
 # strategy_runtime/instance.py
-# SAMSUNG V4 — NEW STRATEGY ENGINE. STAGE H.3 (точечные корректировки
-# перед приёмкой — H.3.1).
+# SAMSUNG V4 — NEW STRATEGY ENGINE. STAGE H.3 (корректировки H.3.1:
+# точечные исправления перед приёмкой + финальная корректировка
+# контракта журнала исполнения).
 # STRATEGY RUNTIME — Runtime Instance: исполнение одного экземпляра
 # стратегии с изолированным состоянием.
 #
@@ -20,7 +21,13 @@
 #     INITIALIZED/ACTIVE/PAUSED; FAILED/COMPLETED/RESET/CREATED —
 #     контролируемый отказ, обход терминальных статусов невозможен;
 #     restore НИКОГДА не изменяет lifecycle_status экземпляра);
-#   * ведёт append-only журнал исполнения (execution trace).
+#   * ведёт append-only журнал исполнения (execution trace):
+#     журнал НЕ ОЧИЩАЕТСЯ НИКАКОЙ операцией; сброс (API reset() или
+#     RESET_REQUESTED) ДОБАВЛЯЕТ запись о сбросе В КОНЕЦ журнала,
+#     история ранее успешно обработанных событий сохраняется
+#     (финальная корректировка контракта журнала H.3.1); каждая
+#     запись замораживается (deep_freeze), журнал и все выданные
+#     наружу представления глубоко неизменяемы.
 #
 # ПРИВЯЗКА СОБЫТИЙ (корректировки H.3.1):
 #   * каждое событие несёт execution_run_id; экземпляр принимает
@@ -162,6 +169,8 @@ class RuntimeInstance:
         self._stateful_ids: Tuple[str, ...] = ()
         self._executors: "Dict[str, BlockExecutor]" = {}
         self._block_params = self._resolve_block_params()
+        # Append-only журнал исполнения: продляется ТОЛЬКО конкатенацией
+        # кортежа (см. _append_trace_record); записи заморожены.
 
     # --- identity / привязки ---------------------------------------------------
 
@@ -279,6 +288,12 @@ class RuntimeInstance:
         Поток событий: CREATED — первый поток (epoch=1); RESET — поток
         сохраняется (он уже увеличен выполненным сбросом; корректировка
         H.3.1).
+
+        Журнал исполнения (финальная корректировка H.3.1) НЕ очищается
+        (append-only): в CREATED он пуст по построению (до initialize()
+        экземпляр не был ACTIVE и сбросов не выполнялось); в RESET
+        журнал СОХРАНЯЕТСЯ вместе с историей ранее успешно обработанных
+        событий и записью выполненного сброса.
         """
         previous_status = self._status
         target = self._require_transition(OP_INITIALIZE)
@@ -303,7 +318,9 @@ class RuntimeInstance:
             block_states=initial_states,
         )
         self._state.integrity_check(self._instance_ids, self._stateful_ids)
-        self._trace = ()
+        # Журнал не очищается (append-only, финальная корректировка
+        # H.3.1): из CREATED он пуст по построению; из RESET —
+        # сохраняется (история прежнего потока + запись сброса).
         self._status = target
 
     def start(self) -> None:
@@ -339,11 +356,13 @@ class RuntimeInstance:
         """* -> RESET: контролируемый сброс накопленного состояния.
 
         Состояние пересоздаётся ЗАНОВО (накопленное теряется),
-        state_version продолжает монотонно (+1), журнал событий
-        очищается; в новом журнале остаётся единственная запись о
-        выполненном сбросе (аудит операции). Поток событий сменяется
-        (event_stream_epoch + 1): события прежнего потока после сброса
-        не принимаются (корректировка H.3.1).
+        state_version продолжает монотонно (+1). Журнал исполнения
+        НЕ очищается (append-only, финальная корректировка H.3.1):
+        запись о выполненном сбросе ДОБАВЛЯЕТСЯ В КОНЕЦ журнала,
+        история ранее успешно обработанных событий сохраняется
+        (аудит операции). Поток событий сменяется (event_stream_epoch
+        + 1): события прежнего потока после сброса не принимаются
+        (корректировка H.3.1).
         """
         target = self._require_transition(OP_RESET)
         self._executors = self._resolve_executors()
@@ -363,12 +382,12 @@ class RuntimeInstance:
             block_states=initial_states,
         )
         self._state.integrity_check(self._instance_ids, self._stateful_ids)
-        self._trace = ({
+        self._append_trace_record({
             "kind": "reset",
             "trigger": "api",
             "state_version_after": self._state.state_version,
             "stream_epoch_after": self._state.event_stream_epoch,
-        },)
+        })
         self._status = target
 
     # --- обработка событий ---------------------------------------------------------
@@ -498,7 +517,7 @@ class RuntimeInstance:
                 "StateIntegrityError при фиксации обновления состояния"
             raise
         self._state = new_state
-        self._trace = self._trace + ({
+        self._append_trace_record({
             "kind": "event",
             "event_id": event.event_id,
             "event_type": event.event_type.value,
@@ -508,7 +527,7 @@ class RuntimeInstance:
             "stream_epoch": state.event_stream_epoch,
             "state_version_after": new_state.state_version,
             "block_outputs": jsonable_copy(dict(block_outputs)),
-        },)
+        })
         return EventProcessingResult(
             kind="event",
             event_id=event.event_id,
@@ -539,7 +558,11 @@ class RuntimeInstance:
             stream_epoch (OutOfOrderEvent) — неоднозначность «старой»
             и «новой» последовательности исключена;
           * экземпляр переходит в статус RESET (явный переход таблицы
-            жизненного цикла); продолжение — initialize() + start().
+            жизненного цикла); продолжение — initialize() + start();
+          * журнал исполнения НЕ очищается (append-only, финальная
+            корректировка H.3.1): запись о сбросе ДОБАВЛЯЕТСЯ В КОНЕЦ
+            журнала, история ранее успешно обработанных событий
+            прежнего потока сохраняется.
         """
         state = self._state
         self._executors = self._resolve_executors()
@@ -557,14 +580,14 @@ class RuntimeInstance:
         new_state.integrity_check(self._instance_ids, self._stateful_ids)
         self._state = new_state
         self._status = transition(self._status, OP_RESET)
-        self._trace = ({
+        self._append_trace_record({
             "kind": "reset",
             "trigger": "event",
             "event_id": event.event_id,
             "sequence_number": event.sequence_number,
             "state_version_after": new_state.state_version,
             "stream_epoch_after": new_state.event_stream_epoch,
-        },)
+        })
         return EventProcessingResult(
             kind="reset",
             event_id=event.event_id,
@@ -723,11 +746,45 @@ class RuntimeInstance:
         state = rebuild_state_from_payload(
             state_payload, self._instance_ids, self._stateful_ids)
         self._state = state
-        self._trace = ()
+        # Журнал не очищается (append-only, финальная корректировка
+        # H.3.1): restore направлен в заранее подготовленный
+        # INITIALIZED-экземпляр, журнал которого в штатном потоке
+        # подготовки пуст; сохранение (а не замена) записей — часть
+        # контракта append-only журнала.
         return state.state_version
 
+    def _append_trace_record(self, record: "Dict[str, Any]") -> None:
+        """Добавление ОДНОЙ записи в КОНЕЦ append-only журнала.
+
+        Единственный способ изменения журнала: кортеж продляется
+        конкатенацией (self._trace + (запись,)) — предыдущие записи
+        физически не могут быть удалены или переписаны, а ранее
+        выданные execution_trace() остаются прежними. Запись
+        замораживается (deep_freeze) ДО помещения в журнал, поэтому
+        внутренний журнал и все возвращаемые представления глубоко
+        неизменяемы (финальная корректировка H.3.1: контракт
+        execution_trace() — append-only кортеж замороженных записей).
+        Все значения записи — безопасный JSON (проверяется при сборке
+        записи); не-JSON значение отклоняется deep_freeze
+        (fail-closed, ImmutabilityError).
+        """
+        self._trace = self._trace + (deep_freeze(record),)
+
     def execution_trace(self) -> "Tuple[Mapping[str, Any], ...]":
-        """Append-only журнал исполнения (read-only копия кортежа)."""
+        """Append-only журнал исполнения (глубоко неизменяемый).
+
+        [Финальная корректировка H.3.1] Журнал ведётся ВЕСЬ срок жизни
+        объекта: сброс (API reset() или RESET_REQUESTED) ДОБАВЛЯЕТ
+        запись о сбросе в КОНЕЦ, история ранее успешно обработанных
+        событий сохраняется; initialize()/restore_snapshot() журнал не
+        очищают. Каждая запись заморожена (deep_freeze: mappingproxy/
+        FrozenList/tuple на всех уровнях вложенности) — попытка
+        изменить кортеж или любую запись (включая вложенные
+        block_outputs) вызывает TypeError/AttributeError. Повторное
+        получение журнала и ранее выданные представления никогда не
+        позволяют изменить внутренний журнал: записи добавляются
+        только конкатенацией нового кортежа.
+        """
         return tuple(self._trace)
 
     def state_payload(self) -> Optional[Mapping[str, Any]]:

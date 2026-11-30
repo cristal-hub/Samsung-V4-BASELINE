@@ -102,7 +102,7 @@ Stage A мост находит candidate/strategy_api.py через приня�
 | H.2 (интегрированная база) | 159 passed, 1 skipped | 159 passed, 1 skipped | 159 passed, 1 skipped |
 | H.2.1 | 58 passed | 58 passed | 58 passed |
 | H.2.1.1 | 30 passed | 30 passed | 30 passed |
-| H.3 (новые, после H.3.1) | все | 146 passed | 146 passed |
+| H.3 (новые, после H.3.1, включая финальную корректировку журнала) | все | 150 passed | 150 passed |
 
 ## 8. Совместимость с предыдущими поставками H.2.x
 

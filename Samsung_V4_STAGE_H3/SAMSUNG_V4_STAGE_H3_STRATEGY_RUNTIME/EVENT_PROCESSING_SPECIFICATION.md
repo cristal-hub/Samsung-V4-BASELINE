@@ -128,8 +128,11 @@ ExecutionRunMismatch; state, trace и state_version экземпляра
 При прохождении всех проверок (в т.ч. привязка прогона и ТЕКУЩИЙ
 поток) событие выполняет контролируемый сброс
 (STATE_AND_LIFECYCLE_SPECIFICATION §4): fresh-состояние, state_version
-+ 1, статус RESET, журнал с единственной записью {"kind": "reset",
-"trigger": "event", "stream_epoch_after": <новый поток>, …}. Результат:
++ 1, статус RESET; запись {"kind": "reset", "trigger": "event",
+"stream_epoch_after": <новый поток>, …} ДОБАВЛЯЕТСЯ В КОНЕЦ
+append-only журнала — история ранее успешно обработанных событий
+сохраняется, запись сброса становится последней (финальная
+корректировка H.3.1). Результат:
 EventProcessingResult(kind="reset", stream_epoch=<новый поток>).
 
 ФОРМАЛЬНАЯ СЕМАНТИКА ПОТОКА СОБЫТИЙ (ТЗ корректировок п. 4):
@@ -148,9 +151,11 @@ EventProcessingResult(kind="reset", stream_epoch=<новый поток>).
   stream_epoch независимо от sequence_number — неоднозначность между
   старой и новой последовательностью исключена;
 * тесты: test_c_events.py::test_reset_requested_event_performs_controlled_reset,
+  test_c_events.py::test_reset_requested_preserves_trace_history_and_appends_reset_record,
   test_c_events.py::test_duplicate_reset_requested_rejected_no_bypass,
   test_c_events.py::test_stale_and_future_stream_events_rejected,
   test_b_lifecycle.py::test_reset_status_and_reinitialization,
+  test_b_lifecycle.py::test_api_reset_preserves_trace_history_and_appends_reset_record,
   test_g_determinism.py::test_replay_after_reset_matches_fresh_run,
   test_g_determinism.py::
   test_replay_with_reset_is_deterministic_including_epoch.
@@ -190,7 +195,8 @@ role, params ЭТОГО экземпляра (из валидированног�
 * state_version + 1 → integrity_check → замена ссылки.
 
 Журнал исполнения (execution_trace) — append-only кортеж замороженных
-записей:
+записей (глубокая заморозка каждой записи — deep_freeze; финальная
+корректировка H.3.1 реализует контракт буквально):
 
 ```
 {"kind": "event", "event_id", "event_type", "sequence_number",
@@ -198,7 +204,10 @@ role, params ЭТОГО экземпляра (из валидированног�
  "block_outputs"}
 ```
 
-Запись сброса:
+Запись сброса (ДОБАВЛЯЕТСЯ В КОНЕЦ журнала — ни API reset(), ни
+RESET_REQUESTED не заменяют и не очищают журнал; история ранее
+успешно обработанных событий сохраняется, запись сброса — последняя;
+initialize()/restore журнал не очищают):
 
 ```
 {"kind": "reset", "trigger": "api"|"event", ["event_id",
@@ -210,6 +219,14 @@ stream_epoch_after) — поток, в котором обработано со�
 сбросом. В записях нет системного времени и случайности — все метки
 из контракта события (проверено test_g_determinism.py::
 test_no_hidden_nondeterminism_sources_in_trace).
+
+Неизменяемость журнала (финальная корректировка H.3.1): кортеж и
+каждая запись глубоко заморожены — попытка изменить журнал, запись
+или вложенные block_outputs через execution_trace() отклоняется
+TypeError/AttributeError; повторное получение журнала и ранее
+выданные представления никогда не позволяют изменить внутренний
+журнал (проверено test_b_lifecycle.py::
+test_execution_trace_returns_deeply_immutable_journal).
 
 ## 6. Детерминизм
 
