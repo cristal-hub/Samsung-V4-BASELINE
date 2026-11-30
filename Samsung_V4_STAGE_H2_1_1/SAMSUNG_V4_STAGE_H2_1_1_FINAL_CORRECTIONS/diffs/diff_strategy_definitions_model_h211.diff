@@ -1,0 +1,139 @@
+--- /home/z/my-project/work/h21_deliver/SAMSUNG_V4_STAGE_H2_1_INTEGRITY_CORRECTIONS/corrected_modules/strategy_definitions/model.py	2026-11-30 08:05:45.477895294 +0000
++++ /home/z/my-project/work/h211_deliver/Samsung_V4_STAGE_H2_1_1/SAMSUNG_V4_STAGE_H2_1_1_FINAL_CORRECTIONS/corrected_modules/strategy_definitions/model.py	2026-11-30 08:58:43.611142582 +0000
+@@ -1,7 +1,28 @@
+ # strategy_definitions/model.py
+-# SAMSUNG V4 — NEW STRATEGY ENGINE. STAGE H.2 (+ ИСПРАВЛЕНИЕ H.2.1).
++# SAMSUNG V4 — NEW STRATEGY ENGINE. STAGE H.2 (+ ИСПРАВЛЕНИЯ H.2.1, H.2.1.1).
+ # Машиночитаемое определение пользовательской стратегии (Definition).
+ #
++# ИЗМЕНЕНИЕ H.2.1.1 (DEFINITION BLOCKS IMMUTABILITY, ТЗ H.2.1.1 §2):
++#   Аудит H.2.1.1 нашёл последний путь нарушения иммутабельности
++#   DefinitionDocument: __post_init__ H.2.1 замораживал parameters,
++#   entry_logic, exit_logic, constraints, data_requirements,
++#   display_metadata, но поле blocks НЕ нормализовалось. При прямом
++#   создании объекта (DefinitionDocument(...), минуя from_mapping) в
++#   blocks допускалось передать обычный список — он оставался внутри
++#   «неизменяемого» документа изменяемым: append/extend/присваивание
++#   индекса проходили молча, внешняя мутация исходного списка меняла
++#   состояние документа, некорректный BlockInstance (например с
++#   instance_id = list) принимался без проверки. Теперь __post_init__
++#   НОРМАЛИЗУЕТ blocks при ЛЮБОМ пути создания: строго в tuple из
++#   валидных BlockInstance (та же проверка, что и в from_mapping:
++#   snake_case instance_id/block_id, SemVer block_version, строго
++#   enum BlockRole, уникальность instance_id, границы 1..MAX_BLOCKS);
++#   каждый элемент пересоздаётся НОВЫМ BlockInstance из проверенных
++#   скалярных полей — изменяемые и посторонние объекты внутрь не
++#   попадают. Смысл, порядок блоков, формат сериализации и
++#   definition_sha256 НЕ изменились (золотые якоря H.2 проверены
++#   тестами H.2.1.1); штатный путь from_mapping не изменён.
++#
+ # ИЗМЕНЕНИЕ H.2.1 (DEEP IMMUTABILITY, ТЗ H.2.1 §4):
+ #   Ранее __post_init__ защищал ТОЛЬКО внешний словарь каждого поля
+ #   (types.MappingProxyType(dict(value))): вложенные dict/list оставались
+@@ -360,6 +381,15 @@
+         )
+ 
+     def __post_init__(self) -> None:
++        # БЛОКИ (исправление H.2.1.1, ТЗ H.2.1.1 §2): нормализация blocks
++        # при ЛЮБОМ пути создания — строго неизменяемый tuple из
++        # валидных BlockInstance. В H.2.1 поле blocks не нормализовалось:
++        # прямой конструктор оставлял внутри «неизменяемого» документа
++        # изменяемый список (append/индекс-присваивание проходили молча,
++        # внешние мутации исходного списка меняли документ). Проверка
++        # та же, что в from_mapping, поэтому смысл, порядок блоков,
++        # сериализация и definition_sha256 не меняются.
++        object.__setattr__(self, "blocks", _normalize_blocks(self.blocks))
+         # Глубокая (рекурсивная) неизменяемость ВСЕХ внутренних структур
+         # (исправление H.2.1, ТЗ §4): dict -> mappingproxy, list -> tuple
+         # на КАЖДОМ уровне вложенности. Раньше защищался только внешний
+@@ -377,6 +407,90 @@
+                 object.__setattr__(self, field_name, deep_freeze(value))
+ 
+ 
++def _normalize_blocks(raw_blocks: Any) -> "Tuple[BlockInstance, ...]":
++    """Нормализация blocks в неизменяемый tuple валидных BlockInstance
++    (исправление H.2.1.1, ТЗ H.2.1.1 §2).
++
++    Выполняется в __post_init__ при ЛЮБОМ пути создания объекта
++    (прямой конструктор И from_mapping), поэтому:
++      * blocks, переданный списком/кортежем, превращается в СТРОГО
++        неизменяемый tuple — append/extend/присваивание индекса
++        отклоняются; исходная последовательность не разделяется с
++        документом (её внешние мутации не влияют на документ);
++      * каждый элемент обязан быть BlockInstance с допустимыми
++        НЕИЗМЕНЯЕМЫМИ значениями полей: instance_id/block_id —
++        snake_case-идентификаторы (та же проверка require_id, что в
++        from_mapping), block_version — строгая SemVer (require_semver),
++        role — строго enum BlockRole (строка «entry_filter» отклоняется);
++      * элемент ПЕРЕСОЗДАЁТСЯ новым BlockInstance из проверенных
++        скалярных полей: изменяемые значения полей (list/dict/...)
++        отклоняются fail-closed, посторонние подтипы с изменяемым
++        состоянием внутрь документа не попадают;
++      * уникальность instance_id и границы 1..MAX_BLOCKS — как в
++        from_mapping.
++
++    Смысл и порядок блоков НЕ меняются; для уже валидного tuple
++    from_mapping операция идемпотентна и сериализационно нейтральна
++    (as_dict() собирается из значений полей — идентичных исходным).
++    Fail-closed: любая недопустимая структура отклоняется
++    DefinitionError ДО создания объекта; частично валидный документ
++    не существует.
++    """
++    if not isinstance(raw_blocks, (list, tuple)):
++        raise DefinitionError(
++            f"blocks: ожидается список или кортеж экземпляров "
++            f"BlockInstance; получено {type(raw_blocks).__name__} "
++            "(прочие последовательности и итераторы запрещены — "
++            "порядок блоков должен быть детерминирован)")
++    if not (1 <= len(raw_blocks) <= MAX_BLOCKS):
++        raise DefinitionError(
++            f"blocks: ожидается список от 1 до {MAX_BLOCKS} "
++            f"экземпляров; получено {len(raw_blocks)}")
++    seen_instances: "set[str]" = set()
++    normalized: "list[BlockInstance]" = []
++    for index, block in enumerate(raw_blocks):
++        if not isinstance(block, BlockInstance):
++            raise DefinitionError(
++                f"blocks[{index}]: ожидается BlockInstance; получено "
++                f"{type(block).__name__} (посторонние объекты в blocks "
++                "запрещены — fail-closed)")
++        # Та же проверка полей, что в from_mapping: изменяемое значение
++        # (list/dict/...) не является str и отклоняется require_id/
++        # require_semver; role обязан быть СТРОГО enum BlockRole —
++        # обычная строка "entry_filter" НЕ является экземпляром BlockRole
++        # и отклоняется (иначе as_dict() потерял бы .value).
++        instance_id = require_id(block.instance_id,
++                                 f"blocks[{index}].instance_id",
++                                 error=DefinitionError)
++        if instance_id in seen_instances:
++            raise DefinitionError(
++                f"blocks: дубликат instance_id {instance_id!r} "
++                "(каждый экземпляр блока уникален в definition)")
++        seen_instances.add(instance_id)
++        normalized.append(BlockInstance(
++            instance_id=instance_id,
++            block_id=require_id(block.block_id,
++                                f"blocks[{index}].block_id",
++                                error=DefinitionError),
++            block_version=require_semver(
++                block.block_version,
++                f"blocks[{index}].block_version",
++                error=DefinitionError),
++            role=block.role if isinstance(block.role, BlockRole)
++            else _reject_role(block.role, index),
++        ))
++    return tuple(normalized)
++
++
++def _reject_role(role: Any, index: int) -> "BlockRole":
++    """Отклонение значения role, не являющегося enum BlockRole."""
++    raise DefinitionError(
++        f"blocks[{index}].role: ожидается BlockRole; получено "
++        f"{type(role).__name__} {role!r} (строковое значение "
++        "недопустимо — используйте BlockRole.ENTRY_FILTER/"
++        "ENTRY_CONFIRMATION/EXIT_RULE/RISK_DECLARATION)")
++
++
+ # --- внутренние структурные валидаторы --------------------------------------
+ 
+ def _validate_parameters(raw: Any) -> "list[dict]":

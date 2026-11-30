@@ -1,0 +1,30 @@
+# ==============================================================================
+# SAMSUNG V4 — STAGE H.2.1.1 — SHA256 MANIFEST
+# Дата формирования: 2026-11-30 (UTC)
+# Корень: Samsung_V4_STAGE_H2_1_1/SAMSUNG_V4_STAGE_H2_1_1_FINAL_CORRECTIONS/
+# Файлов в манифесте: 11
+# ------------------------------------------------------------------------------
+# СПОСОБ ПРОВЕРКИ:
+#   * сам манифест (SHA256_MANIFEST.txt) ИСКЛЮЧЕН из списка — его хеш
+#     нельзя включить в самого себя; отдельный контроль целостности
+#     манифеста выполняется владельцем после загрузки:
+#         sha256sum SHA256_MANIFEST.txt
+#   * проверка всех файлов (из корня папки H.2.1.1):
+#         sha256sum --check SHA256_MANIFEST.txt
+#     (строки с '#' — комментарии, утилита sha256sum их пропускает
+#     без предупреждений; проверено на GNU coreutils)
+#   * каждая запись: "<sha256-256 hex>  <относительный путь>"
+#     (формат утилиты sha256sum; пути в POSIX-форме, сортировка по
+#     каталогам и именам — лексикографическая).
+# ==============================================================================
+05d39e3a679482dd4bd61fa983382d780c648eb5015cd138ce33fddb5ec76427  COMPATIBILITY_REPORT.md
+9c9a1660c55e1719f6af9ed7386fd23686a682f1a08ef54dc4150729b0c352d8  H2_REGRESSION_REPORT.md
+7c4480be64f67cd464389260a2690e92be9debbc1989e8df28b0ab5ce14b4f63  IMPLEMENTATION_REPORT.md
+25e41aeb133d3feb0f27a387b37a65b417532dad25165ae2f067e66abdaa7ca1  INTEGRATION_INSTRUCTIONS.md
+047a000954c52de2f83cda09d39abe4af22f723ec8f17a9a45012907acb52d70  NO_CHANGES_PROOF.txt
+33fbb5a8428992c5c009dbf89f829ec8948023b4669ae74d18a826997f6ef856  README_STAGE_H2_1_1.md
+41da257508c9867862f36947e54f93f9d095202a768cd3250cb3222020871090  corrected_modules/strategy_definitions/model.py
+c09116587f8f02a9d5475c8bf0f7d404d9d865c8085cb8286ea67e625a41389c  diffs/diff_strategy_definitions_model_h211.diff
+3c61c7d40fc40fe7a704b50373b667bfa9e0554e1218d546ef32ce1aec8d37bd  tests/conftest.py
+43652a496a36a6f1cf45c999b9d1d9774e1157cf5f3da2857464db039c330753  tests/h211_golden.py
+a159ddb13b0a4a3f27b3ed485a394026706e1a9a1660fd59845899fab7eaf69c  tests/test_h211_blocks_immutability.py
