@@ -1,0 +1,124 @@
+{
+  "catalog_kind": "test_fixtures",
+  "catalog_version": "runtime_test_fixture_catalog_v1",
+  "entries": [
+    {
+      "block_id": "test_const_output",
+      "block_version": "1.0.0",
+      "contract_version": "block_contract_v1",
+      "family": "entry_confirmation",
+      "fixture": true,
+      "historical_engine_compatibility": {
+        "engines": [],
+        "notes": "Fixture-\u0431\u043b\u043e\u043a Stage H.3: \u0434\u043e\u043a\u0430\u0437\u0430\u0442\u0435\u043b\u044c\u0441\u0442\u0432\u043e \u0440\u0430\u0431\u043e\u0442\u044b Strategy Runtime; \u043f\u043e\u0434\u0434\u0435\u0440\u0436\u043a\u0430 \u0438\u0441\u0442\u043e\u0440\u0438\u0447\u0435\u0441\u043a\u0438\u043c \u0434\u0432\u0438\u0436\u043a\u043e\u043c \u043d\u0435 \u0437\u0430\u044f\u0432\u043b\u044f\u0435\u0442\u0441\u044f.",
+        "supported": false
+      },
+      "implementation_ref": "runtime_test_blocks/technical.py::CONST_OUTPUT_EXECUTOR",
+      "inputs": [],
+      "outputs": [
+        "value"
+      ],
+      "param_specs": [
+        {
+          "description": "\u041f\u043e\u0441\u0442\u043e\u044f\u043d\u043d\u043e\u0435 \u0437\u043d\u0430\u0447\u0435\u043d\u0438\u0435 \u0440\u0435\u0437\u0443\u043b\u044c\u0442\u0430\u0442\u0430 (\u0442\u0435\u0445\u043d\u0438\u0447\u0435\u0441\u043a\u0438\u0439 \u043f\u0430\u0440\u0430\u043c\u0435\u0442\u0440 \u0442\u0435\u0441\u0442\u043e\u0432\u043e\u0433\u043e \u0431\u043b\u043e\u043a\u0430)",
+          "name": "value",
+          "param_type": "float",
+          "required": true
+        }
+      ],
+      "purpose": "\u0422\u0435\u0445\u043d\u0438\u0447\u0435\u0441\u043a\u0438\u0439 \u0442\u0435\u0441\u0442\u043e\u0432\u044b\u0439 \u0431\u043b\u043e\u043a Stage H.3 Runtime: \u0432\u043e\u0437\u0432\u0440\u0430\u0449\u0430\u0435\u0442 \u043f\u043e\u0441\u0442\u043e\u044f\u043d\u043d\u043e\u0435 \u0437\u043d\u0430\u0447\u0435\u043d\u0438\u0435 \u0438\u0437 \u043f\u0440\u043e\u0444\u0438\u043b\u044f \u043f\u0430\u0440\u0430\u043c\u0435\u0442\u0440\u043e\u0432 (\u0434\u043e\u043a\u0430\u0437\u0430\u0442\u0435\u043b\u044c\u0441\u0442\u0432\u043e \u0438\u0441\u043f\u043e\u043b\u043d\u0435\u043d\u0438\u044f stateless-\u0431\u043b\u043e\u043a\u043e\u0432). \u041d\u0415 \u044f\u0432\u043b\u044f\u0435\u0442\u0441\u044f \u0442\u043e\u0440\u0433\u043e\u0432\u043e\u0439 \u043b\u043e\u0433\u0438\u043a\u043e\u0439 \u0438 \u041d\u0415 \u044f\u0432\u043b\u044f\u0435\u0442\u0441\u044f \u043f\u0440\u0438\u0431\u044b\u043b\u044c\u043d\u043e\u0439 \u0441\u0442\u0440\u0430\u0442\u0435\u0433\u0438\u0435\u0439.",
+      "required_history_hint": 0,
+      "state_requirements": [],
+      "stateful": false,
+      "status": "REGISTERED",
+      "usage_constraints": [
+        "ONLY_FOR_RUNTIME_INFRASTRUCTURE_PROOF",
+        "NOT_TRADING_LOGIC",
+        "NOT_A_PROFITABLE_STRATEGY"
+      ]
+    },
+    {
+      "block_id": "test_linear_counter",
+      "block_version": "1.0.0",
+      "contract_version": "block_contract_v1",
+      "family": "entry_confirmation",
+      "fixture": true,
+      "historical_engine_compatibility": {
+        "engines": [],
+        "notes": "Fixture-\u0431\u043b\u043e\u043a Stage H.3: \u0434\u043e\u043a\u0430\u0437\u0430\u0442\u0435\u043b\u044c\u0441\u0442\u0432\u043e \u0440\u0430\u0431\u043e\u0442\u044b Strategy Runtime; \u043f\u043e\u0434\u0434\u0435\u0440\u0436\u043a\u0430 \u0438\u0441\u0442\u043e\u0440\u0438\u0447\u0435\u0441\u043a\u0438\u043c \u0434\u0432\u0438\u0436\u043a\u043e\u043c \u043d\u0435 \u0437\u0430\u044f\u0432\u043b\u044f\u0435\u0442\u0441\u044f.",
+        "supported": false
+      },
+      "implementation_ref": "runtime_test_blocks/technical.py::LINEAR_COUNTER_EXECUTOR",
+      "inputs": [],
+      "outputs": [
+        "count",
+        "linear_value"
+      ],
+      "param_specs": [
+        {
+          "description": "\u041c\u043d\u043e\u0436\u0438\u0442\u0435\u043b\u044c \u0441\u0447\u0451\u0442\u0447\u0438\u043a\u0430 (\u0442\u0435\u0445\u043d\u0438\u0447\u0435\u0441\u043a\u0438\u0439 \u043f\u0430\u0440\u0430\u043c\u0435\u0442\u0440 \u0442\u0435\u0441\u0442\u043e\u0432\u043e\u0433\u043e \u0431\u043b\u043e\u043a\u0430)",
+          "name": "slope",
+          "param_type": "float",
+          "required": true
+        },
+        {
+          "description": "\u0421\u0434\u0432\u0438\u0433 \u043b\u0438\u043d\u0435\u0439\u043d\u043e\u0439 \u0444\u0443\u043d\u043a\u0446\u0438\u0438 (\u0442\u0435\u0445\u043d\u0438\u0447\u0435\u0441\u043a\u0438\u0439 \u043f\u0430\u0440\u0430\u043c\u0435\u0442\u0440 \u0442\u0435\u0441\u0442\u043e\u0432\u043e\u0433\u043e \u0431\u043b\u043e\u043a\u0430)",
+          "name": "intercept",
+          "param_type": "float",
+          "required": true
+        }
+      ],
+      "purpose": "\u0422\u0435\u0445\u043d\u0438\u0447\u0435\u0441\u043a\u0438\u0439 \u0442\u0435\u0441\u0442\u043e\u0432\u044b\u0439 stateful \u0431\u043b\u043e\u043a Stage H.3 Runtime: \u0434\u0435\u0442\u0435\u0440\u043c\u0438\u043d\u0438\u0440\u043e\u0432\u0430\u043d\u043d\u044b\u0439 \u0441\u0447\u0451\u0442\u0447\u0438\u043a \u043e\u0431\u0440\u0430\u0431\u043e\u0442\u0430\u043d\u043d\u044b\u0445 \u0441\u043e\u0431\u044b\u0442\u0438\u0439 \u0441 \u043b\u0438\u043d\u0435\u0439\u043d\u043e\u0439 \u0444\u0443\u043d\u043a\u0446\u0438\u0435\u0439 \u0440\u0435\u0437\u0443\u043b\u044c\u0442\u0430\u0442\u0430 (\u0434\u043e\u043a\u0430\u0437\u0430\u0442\u0435\u043b\u044c\u0441\u0442\u0432\u043e \u0438\u0437\u043e\u043b\u0438\u0440\u043e\u0432\u0430\u043d\u043d\u043e\u0433\u043e \u0441\u043e\u0441\u0442\u043e\u044f\u043d\u0438\u044f). \u041d\u0415 \u044f\u0432\u043b\u044f\u0435\u0442\u0441\u044f \u0442\u043e\u0440\u0433\u043e\u0432\u043e\u0439 \u043b\u043e\u0433\u0438\u043a\u043e\u0439.",
+      "required_history_hint": 0,
+      "state_requirements": [
+        "event_count"
+      ],
+      "stateful": true,
+      "status": "REGISTERED",
+      "usage_constraints": [
+        "ONLY_FOR_RUNTIME_INFRASTRUCTURE_PROOF",
+        "NOT_TRADING_LOGIC",
+        "NOT_A_PROFITABLE_STRATEGY"
+      ]
+    },
+    {
+      "block_id": "test_last_price_delta",
+      "block_version": "1.0.0",
+      "contract_version": "block_contract_v1",
+      "family": "entry_confirmation",
+      "fixture": true,
+      "historical_engine_compatibility": {
+        "engines": [],
+        "notes": "Fixture-\u0431\u043b\u043e\u043a Stage H.3: \u0434\u043e\u043a\u0430\u0437\u0430\u0442\u0435\u043b\u044c\u0441\u0442\u0432\u043e \u0440\u0430\u0431\u043e\u0442\u044b Strategy Runtime; \u043f\u043e\u0434\u0434\u0435\u0440\u0436\u043a\u0430 \u0438\u0441\u0442\u043e\u0440\u0438\u0447\u0435\u0441\u043a\u0438\u043c \u0434\u0432\u0438\u0436\u043a\u043e\u043c \u043d\u0435 \u0437\u0430\u044f\u0432\u043b\u044f\u0435\u0442\u0441\u044f.",
+        "supported": false
+      },
+      "implementation_ref": "runtime_test_blocks/technical.py::LAST_PRICE_DELTA_EXECUTOR",
+      "inputs": [],
+      "outputs": [
+        "delta"
+      ],
+      "param_specs": [
+        {
+          "description": "\u041c\u043d\u043e\u0436\u0438\u0442\u0435\u043b\u044c \u0434\u0435\u043b\u044c\u0442\u044b (\u0442\u0435\u0445\u043d\u0438\u0447\u0435\u0441\u043a\u0438\u0439 \u043f\u0430\u0440\u0430\u043c\u0435\u0442\u0440 \u0442\u0435\u0441\u0442\u043e\u0432\u043e\u0433\u043e \u0431\u043b\u043e\u043a\u0430)",
+          "name": "scale",
+          "param_type": "float",
+          "required": true
+        }
+      ],
+      "purpose": "\u0422\u0435\u0445\u043d\u0438\u0447\u0435\u0441\u043a\u0438\u0439 \u0442\u0435\u0441\u0442\u043e\u0432\u044b\u0439 stateful \u0431\u043b\u043e\u043a Stage H.3 Runtime: \u0430\u0440\u0438\u0444\u043c\u0435\u0442\u0438\u0447\u0435\u0441\u043a\u0430\u044f \u0434\u0435\u043b\u044c\u0442\u0430 \u043f\u043e\u0441\u043b\u0435\u0434\u043d\u0435\u0439 \u043d\u043e\u0440\u043c\u0430\u043b\u0438\u0437\u043e\u0432\u0430\u043d\u043d\u043e\u0439 \u0446\u0435\u043d\u044b (\u0434\u043e\u043a\u0430\u0437\u0430\u0442\u0435\u043b\u044c\u0441\u0442\u0432\u043e \u0438\u0437\u043e\u043b\u0438\u0440\u043e\u0432\u0430\u043d\u043d\u043e\u0433\u043e stateful-\u0441\u043e\u0441\u0442\u043e\u044f\u043d\u0438\u044f \u043d\u0430 \u0440\u044b\u043d\u043e\u0447\u043d\u044b\u0445 \u0441\u043e\u0431\u044b\u0442\u0438\u044f\u0445). \u041d\u0415 \u044f\u0432\u043b\u044f\u0435\u0442\u0441\u044f \u0442\u043e\u0440\u0433\u043e\u0432\u043e\u0439 \u043b\u043e\u0433\u0438\u043a\u043e\u0439.",
+      "required_history_hint": 0,
+      "state_requirements": [
+        "last_price",
+        "updates"
+      ],
+      "stateful": true,
+      "status": "REGISTERED",
+      "usage_constraints": [
+        "ONLY_FOR_RUNTIME_INFRASTRUCTURE_PROOF",
+        "NOT_TRADING_LOGIC",
+        "NOT_A_PROFITABLE_STRATEGY"
+      ]
+    }
+  ],
+  "schema_version": "block_catalog_v1"
+}

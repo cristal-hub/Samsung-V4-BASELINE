@@ -1,0 +1,616 @@
+# strategy_runtime/instance.py
+# SAMSUNG V4 — NEW STRATEGY ENGINE. STAGE H.3.
+# STRATEGY RUNTIME — Runtime Instance: исполнение одного экземпляра
+# стратегии с изолированным состоянием.
+#
+# ОБЯЗАННОСТИ (ТЗ H.3 §1/§3/§5/§6/§7):
+#   * хранит иммутабельную identity и принятые контракты H.2
+#     (DefinitionDocument, валидированный ParameterProfile,
+#     StrategyPassport) — СОБСТВЕННЫЕ альтернативные модели не
+#     создаются;
+#   * управляет жизненным циклом строго по таблице переходов;
+#   * обрабатывает события детерминированно и ТРАНЗАКЦИОННО: либо все
+#     блоки события успешны и состояние переключается на новый
+#     объект, либо состояние остаётся ровно прежним;
+#   * выдаёт read-only snapshot; восстанавливает состояние только из
+#     совместимого и целостного snapshot;
+#   * ведёт append-only журнал исполнения (execution trace).
+#
+# FAIL-CLOSED (ТЗ H.3 §10):
+#   * InvalidEvent/DuplicateEvent/OutOfOrderEvent/InstrumentMismatch/
+#     BlockExecutionError — событие отклоняется, состояние НЕ меняется,
+#     экземпляр остаётся ACTIVE (повторная доставка того же event_id
+#     разрешена после устранения причины: событие не помечено
+#     обработанным);
+#   * StateIntegrityError — экземпляр немедленно переводится в FAILED;
+#     продолжение исполнения после нарушения целостности запрещено;
+#   * обработка событий допускается ТОЛЬКО в статусе ACTIVE.
+#
+# БЕЗОПАСНОСТЬ: только stdlib; никаких сетевых/файловых/брокерских
+# операций; системное время и случайность внутри исполнения не
+# используются (все метки — из контракта события).
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any, Dict, Mapping, Optional, Tuple
+
+from validators.canonical import validate_json_value
+from validators.immutability import deep_freeze, jsonable_copy
+
+from parameter_profiles.validate import ValidatedProfile
+from strategy_definitions.model import DefinitionDocument
+from strategy_passports.builder import StrategyPassport
+
+from .blocks import (
+    BlockExecutionContext,
+    BlockExecutionResult,
+    BlockExecutor,
+    ExecutiveBlockRegistry,
+)
+from .errors import (
+    BlockExecutionError,
+    DefinitionProfileMismatch,
+    InvalidEvent,
+    InvalidLifecycleTransition,
+    InstrumentMismatch,
+    OutOfOrderEvent,
+    DuplicateEvent,
+    StateIntegrityError,
+    UnsupportedBlock,
+)
+from .events import RuntimeEvent, RuntimeEventType, parse_event_time
+from .identity import RuntimeInstanceIdentity
+from .lifecycle import (
+    LifecycleStatus,
+    OP_COMPLETE,
+    OP_FAIL,
+    OP_INITIALIZE,
+    OP_PAUSE,
+    OP_RESET,
+    OP_RESUME,
+    OP_START,
+    transition,
+)
+from .state import (
+    RuntimeState,
+    build_snapshot_envelope,
+    rebuild_state_from_payload,
+    validate_snapshot_envelope,
+)
+
+
+@dataclass(frozen=True)
+class EventProcessingResult:
+    """Нормализованный итог обработки одного события (иммутабельный)."""
+
+    kind: str                       # "event" | "reset"
+    event_id: str
+    event_type: str
+    sequence_number: int
+    state_version_after: int
+    block_outputs: Mapping[str, Mapping[str, Any]]
+
+
+class RuntimeInstance:
+    """Экземпляр исполнения стратегии (изолированное состояние)."""
+
+    def __init__(self, *, identity: RuntimeInstanceIdentity,
+                 definition: DefinitionDocument,
+                 validated_profile: ValidatedProfile,
+                 passport: StrategyPassport,
+                 executive_registry: ExecutiveBlockRegistry) -> None:
+        if not isinstance(identity, RuntimeInstanceIdentity):
+            raise InvalidLifecycleTransition(
+                "identity: ожидается RuntimeInstanceIdentity; получено "
+                f"{type(identity).__name__}")
+        if not isinstance(definition, DefinitionDocument):
+            raise InvalidLifecycleTransition(
+                "definition: ожидается DefinitionDocument (контракт H.2); "
+                f"получено {type(definition).__name__}")
+        if not isinstance(validated_profile, ValidatedProfile):
+            raise InvalidLifecycleTransition(
+                "profile: ожидается ValidatedProfile (результат "
+                f"validate_profile H.2); получено "
+                f"{type(validated_profile).__name__}")
+        if not isinstance(passport, StrategyPassport):
+            raise InvalidLifecycleTransition(
+                "passport: ожидается StrategyPassport (контракт H.2); "
+                f"получено {type(passport).__name__}")
+        if not isinstance(executive_registry, ExecutiveBlockRegistry):
+            raise InvalidLifecycleTransition(
+                "executive_registry: ожидается ExecutiveBlockRegistry; "
+                f"получено {type(executive_registry).__name__}")
+        self._identity = identity
+        self._definition = definition
+        self._validated = validated_profile
+        self._passport = passport
+        self._executive_registry = executive_registry
+        self._status = LifecycleStatus.CREATED
+        self._state: Optional[RuntimeState] = None
+        self._trace: "Tuple[Mapping[str, Any], ...]" = ()
+        self._fail_reason: Optional[str] = None
+        self._instance_ids: Tuple[str, ...] = tuple(
+            block.instance_id for block in definition.blocks)
+        self._executors: "Dict[str, BlockExecutor]" = {}
+        self._block_params = self._resolve_block_params()
+
+    # --- identity / привязки ---------------------------------------------------
+
+    def _resolve_block_params(self) -> "Dict[str, Mapping[str, Any]]":
+        """Параметры экземпляров блоков из валидированного профиля.
+
+        Ключи профила вида '<instance_id>.<param>' группируются по
+        instance_id; параметры уровня definition (без точки) блокам НЕ
+        передаются (они принадлежат логике входа/выхода — Decision
+        Engine, будущий этап). Нормализация значений выполнена принятым
+        публичным API Stage A (validate_profile H.2).
+        """
+        result: "Dict[str, Dict[str, Any]]" = {
+            instance_id: {} for instance_id in self._instance_ids}
+        for union_name, value in \
+                dict(self._validated.normalized_params).items():
+            if "." not in union_name:
+                continue
+            prefix, param = union_name.split(".", 1)
+            if prefix in result:
+                result[prefix][param] = value
+        return {
+            instance_id: deep_freeze(params)
+            for instance_id, params in result.items()
+        }
+
+    @property
+    def identity(self) -> RuntimeInstanceIdentity:
+        return self._identity
+
+    @property
+    def runtime_instance_id(self) -> str:
+        return self._identity.runtime_instance_id
+
+    @property
+    def instrument_id(self) -> str:
+        return self._identity.instrument_id
+
+    @property
+    def execution_run_id(self) -> str:
+        return self._identity.execution_run_id
+
+    @property
+    def strategy_id(self) -> str:
+        return self._identity.strategy_id
+
+    @property
+    def definition_hash(self) -> str:
+        return self._identity.definition_hash
+
+    @property
+    def profile_hash(self) -> str:
+        return self._validated.profile_hash
+
+    @property
+    def config_hash(self) -> str:
+        return self._validated.config_hash
+
+    @property
+    def definition(self) -> DefinitionDocument:
+        return self._definition
+
+    @property
+    def passport(self) -> StrategyPassport:
+        return self._passport
+
+    @property
+    def lifecycle_status(self) -> LifecycleStatus:
+        return self._status
+
+    @property
+    def fail_reason(self) -> Optional[str]:
+        return self._fail_reason
+
+    @property
+    def state_version(self) -> int:
+        return self._state.state_version if self._state is not None else 0
+
+    # --- жизненный цикл ----------------------------------------------------------
+
+    def _require_transition(self, operation: str) -> LifecycleStatus:
+        target = transition(self._status, operation)
+        return target
+
+    def _resolve_executors(self) -> "Dict[str, BlockExecutor]":
+        """Разрешение исполнителей всех блоков definition (fail-closed).
+
+        Каждый блок definition обязан иметь зарегистрированную
+        реализацию, совместимую со спецификацией; SPECIFIED ONLY блоки
+        отклоняются UnsupportedBlock.
+        """
+        executors: "Dict[str, BlockExecutor]" = {}
+        for block in self._definition.blocks:
+            executor = self._executive_registry.require(
+                block.block_id, block.block_version)
+            missing = sorted(set(executor.param_names)
+                             - set(self._block_params[block.instance_id]))
+            if missing:
+                raise DefinitionProfileMismatch(
+                    f"блок {block.instance_id!r} "
+                    f"({block.block_id}:{block.block_version}): профиль "
+                    f"не предоставляет параметры {missing} (привязки "
+                    "параметров обязаны покрывать контракт блока)")
+            executors[block.instance_id] = executor
+        return executors
+
+    def initialize(self) -> None:
+        """CREATED|RESET -> INITIALIZED: создание свежего состояния."""
+        previous_status = self._status
+        target = self._require_transition(OP_INITIALIZE)
+        self._executors = self._resolve_executors()
+        initial_states: "Dict[str, Mapping[str, Any]]" = {}
+        for block in self._definition.blocks:
+            executor = self._executors[block.instance_id]
+            if executor.stateful:
+                initial_states[block.instance_id] = \
+                    executor.make_initial_state()
+        if previous_status is LifecycleStatus.RESET:
+            new_version = self._state.state_version + 1 \
+                if self._state is not None else 1
+        else:
+            new_version = 1
+        self._state = RuntimeState(
+            state_version=new_version,
+            block_states=initial_states,
+        )
+        self._state.integrity_check(self._instance_ids)
+        self._trace = ()
+        self._status = target
+
+    def start(self) -> None:
+        """INITIALIZED -> ACTIVE: разрешение обработки событий."""
+        self._status = self._require_transition(OP_START)
+
+    def pause(self) -> None:
+        """ACTIVE -> PAUSED: приостановка обработки событий."""
+        self._status = self._require_transition(OP_PAUSE)
+
+    def resume(self) -> None:
+        """PAUSED -> ACTIVE: продолжение обработки событий."""
+        self._status = self._require_transition(OP_RESUME)
+
+    def complete(self) -> None:
+        """ACTIVE|PAUSED -> COMPLETED: штатное завершение экземпляра."""
+        self._status = self._require_transition(OP_COMPLETE)
+
+    def fail(self, reason: str) -> None:
+        """INITIALIZED|ACTIVE|PAUSED -> FAILED: аварийное завершение.
+
+        Состояние СОХРАНЯЕТСЯ для диагностики (не очищается); обработка
+        событий становится невозможна до reset().
+        """
+        if not isinstance(reason, str) or not reason.strip():
+            raise InvalidLifecycleTransition(
+                "fail: непустая причина обязательна (диагностика "
+                "владельца)")
+        self._status = self._require_transition(OP_FAIL)
+        self._fail_reason = reason
+
+    def reset(self) -> None:
+        """* -> RESET: контролируемый сброс накопленного состояния.
+
+        Состояние пересоздаётся ЗАНОВО (накопленное теряется),
+        state_version продолжает монотонно (+1), журнал событий
+        очищается; в новом журнале остаётся единственная запись о
+        выполненном сбросе (аудит операции).
+        """
+        target = self._require_transition(OP_RESET)
+        self._executors = self._resolve_executors()
+        initial_states: "Dict[str, Mapping[str, Any]]" = {}
+        for block in self._definition.blocks:
+            executor = self._executors[block.instance_id]
+            if executor.stateful:
+                initial_states[block.instance_id] = \
+                    executor.make_initial_state()
+        previous_version = self._state.state_version \
+            if self._state is not None else 0
+        self._state = RuntimeState(
+            state_version=previous_version + 1,
+            block_states=initial_states,
+        )
+        self._state.integrity_check(self._instance_ids)
+        self._trace = ({
+            "kind": "reset",
+            "trigger": "api",
+            "state_version_after": self._state.state_version,
+        },)
+        self._status = target
+
+    # --- обработка событий ---------------------------------------------------------
+
+    def process_event(self, event: RuntimeEvent) -> EventProcessingResult:
+        """Детерминированная транзакционная обработка события.
+
+        Допустимо ТОЛЬКО в статусе ACTIVE; событие обязано принадлежать
+        инструменту экземпляра, иметь непрерывную последовательность,
+        немонотонно убывающее время и уникальный event_id. Любое
+        отклонение оставляет состояние ровно прежним.
+        """
+        if self._status is not LifecycleStatus.ACTIVE:
+            raise InvalidLifecycleTransition(
+                f"process_event: обработка событий допускается только "
+                f"в статусе ACTIVE; текущий статус "
+                f"{self._status.value}")
+        if not isinstance(event, RuntimeEvent):
+            raise InvalidEvent(
+                "event: ожидается RuntimeEvent (контракт H.3 §6); "
+                f"получено {type(event).__name__}")
+        if event.instrument_id != self._identity.instrument_id:
+            raise InstrumentMismatch(
+                f"event {event.event_id!r}: instrument_id "
+                f"{event.instrument_id!r} не совпадает с инструментом "
+                f"экземпляра {self._identity.instrument_id!r} (события "
+                "чужого инструмента не обрабатываются)")
+        state = self._state
+        if state is None:
+            raise StateIntegrityError(
+                "process_event: состояние отсутствует (экземпляр не "
+                "инициализирован) — исполнение невозможно")
+        if event.event_id in state.processed_event_ids:
+            raise DuplicateEvent(
+                f"event_id {event.event_id!r} уже был обработан "
+                "экземпляром (повторная доставка отклоняется; "
+                "политика дубликатов — явный отказ, состояние не "
+                "меняется)")
+        last_sequence = state.last_event["sequence_number"] \
+            if state.last_event is not None else 0
+        if event.sequence_number != last_sequence + 1:
+            raise OutOfOrderEvent(
+                f"event {event.event_id!r}: sequence_number "
+                f"{event.sequence_number} нарушает непрерывную "
+                f"последовательность (ожидается {last_sequence + 1}; "
+                "события задним числом/с пропусками молча не "
+                "принимаются)")
+        event_time = parse_event_time(event.event_time)
+        if state.last_event is not None:
+            previous_time = parse_event_time(state.last_event["event_time"])
+            if event_time < previous_time:
+                raise OutOfOrderEvent(
+                    f"event {event.event_id!r}: event_time "
+                    f"{event.event_time!r} МЕНЬШЕ времени предыдущего "
+                    f"обработанного события "
+                    f"{state.last_event['event_time']!r} (временной "
+                    "порядок нарушен)")
+
+        if event.event_type is RuntimeEventType.RESET_REQUESTED:
+            return self._process_reset_event(event)
+
+        if event.event_type is RuntimeEventType.SESSION_STARTED \
+                and state.session_open:
+            raise InvalidEvent(
+                f"event {event.event_id!r}: SESSION_STARTED при уже "
+                "открытой сессии (повторное открытие запрещено)")
+        if event.event_type is RuntimeEventType.SESSION_ENDED \
+                and not state.session_open:
+            raise InvalidEvent(
+                f"event {event.event_id!r}: SESSION_ENDED без открытой "
+                "сессии (закрытие несуществующей сессии запрещено)")
+
+        block_outputs, block_updates = self._execute_blocks(event)
+
+        session_open = state.session_open
+        if event.event_type is RuntimeEventType.SESSION_STARTED:
+            session_open = True
+        elif event.event_type is RuntimeEventType.SESSION_ENDED:
+            session_open = False
+        last_price = float(event.payload["price"]) \
+            if event.event_type is RuntimeEventType.MARKET_DATA_UPDATE \
+            else state.last_price
+        last_bar = dict(event.payload["bar"]) \
+            if event.event_type is RuntimeEventType.BAR_CLOSED \
+            else state.last_bar
+
+        new_state = state.with_committed_event(
+            event,
+            block_updates=block_updates,
+            new_state_version=state.state_version + 1,
+            session_open=session_open,
+            last_price=last_price,
+            last_bar=last_bar,
+        )
+        try:
+            new_state.integrity_check(self._instance_ids)
+        except StateIntegrityError:
+            # Fail-closed: экземпляр немедленно переводится в FAILED;
+            # прежнее состояние не было заменено (ошибка возникла на
+            # новом объекте), продолжение исполнения запрещено.
+            self._status = transition(self._status, OP_FAIL)
+            self._fail_reason = \
+                "StateIntegrityError при фиксации обновления состояния"
+            raise
+        self._state = new_state
+        self._trace = self._trace + ({
+            "kind": "event",
+            "event_id": event.event_id,
+            "event_type": event.event_type.value,
+            "sequence_number": event.sequence_number,
+            "event_time": event.event_time,
+            "source": event.source,
+            "state_version_after": new_state.state_version,
+            "block_outputs": jsonable_copy(dict(block_outputs)),
+        },)
+        return EventProcessingResult(
+            kind="event",
+            event_id=event.event_id,
+            event_type=event.event_type.value,
+            sequence_number=event.sequence_number,
+            state_version_after=new_state.state_version,
+            block_outputs=deep_freeze(
+                {key: dict(value) for key, value in
+                 block_outputs.items()}),
+        )
+
+    def _process_reset_event(self, event: RuntimeEvent) \
+            -> EventProcessingResult:
+        """RESET_REQUESTED: контролируемый сброс событием (из ACTIVE)."""
+        state = self._state
+        self._executors = self._resolve_executors()
+        initial_states: "Dict[str, Mapping[str, Any]]" = {}
+        for block in self._definition.blocks:
+            executor = self._executors[block.instance_id]
+            if executor.stateful:
+                initial_states[block.instance_id] = \
+                    executor.make_initial_state()
+        new_state = state.with_reset(
+            new_state_version=state.state_version + 1,
+            block_initial_states=initial_states,
+        )
+        new_state.integrity_check(self._instance_ids)
+        self._state = new_state
+        self._status = transition(self._status, OP_RESET)
+        self._trace = ({
+            "kind": "reset",
+            "trigger": "event",
+            "event_id": event.event_id,
+            "sequence_number": event.sequence_number,
+            "state_version_after": new_state.state_version,
+        },)
+        return EventProcessingResult(
+            kind="reset",
+            event_id=event.event_id,
+            event_type=event.event_type.value,
+            sequence_number=event.sequence_number,
+            state_version_after=new_state.state_version,
+            block_outputs={},
+        )
+
+    def _execute_blocks(self, event: RuntimeEvent) \
+            -> "Tuple[Dict[str, Dict[str, Any]], Dict[str, Dict[str, Any]]]":
+        """Исполнение ВСЕХ блоков события (транзакционно, без коммита).
+
+        Возвращает (outputs по instance_id, обновления состояния по
+        instance_id). Любая ошибка — BlockExecutionError; вызывающий
+        код НЕ применяет обновления, состояние остаётся прежним.
+        """
+        outputs: "Dict[str, Dict[str, Any]]" = {}
+        updates: "Dict[str, Dict[str, Any]]" = {}
+        for block in self._definition.blocks:
+            executor = self._executors[block.instance_id]
+            context = BlockExecutionContext(
+                block_instance=block,
+                role=block.role,
+                params=self._block_params[block.instance_id],
+                event=event,
+                state=self._state.block_states.get(block.instance_id, {})
+                if self._state is not None else {},
+            )
+            try:
+                result = executor.execute(context)
+            except BlockExecutionError:
+                raise
+            except Exception as exc:
+                raise BlockExecutionError(
+                    f"блок {block.instance_id!r} "
+                    f"({block.block_id}:{block.block_version}) не был "
+                    f"исполнен: {type(exc).__name__}: {exc}") from exc
+            if not isinstance(result, BlockExecutionResult):
+                raise BlockExecutionError(
+                    f"блок {block.instance_id!r}: реализация вернула "
+                    f"{type(result).__name__} вместо "
+                    "BlockExecutionResult (контракт исполнителя)")
+            output_keys = set(dict(result.outputs).keys())
+            if output_keys != set(executor.outputs):
+                raise BlockExecutionError(
+                    f"блок {block.instance_id!r}: outputs реализации "
+                    f"{sorted(output_keys)} не совпадают с заявленными "
+                    f"{sorted(executor.outputs)} (нормализованный "
+                    "результата контракта нарушен)")
+            try:
+                validate_json_value(dict(result.outputs),
+                                    f"block {block.instance_id} outputs")
+            except Exception as exc:
+                raise BlockExecutionError(
+                    f"блок {block.instance_id!r}: outputs не являются "
+                    f"безопасным JSON: {exc}") from exc
+            if executor.stateful:
+                if result.next_state is None or \
+                        not isinstance(result.next_state, Mapping):
+                    raise BlockExecutionError(
+                        f"блок {block.instance_id!r}: stateful "
+                        "реализация обязана вернуть next_state")
+                try:
+                    validate_json_value(dict(result.next_state),
+                                        f"block {block.instance_id} state")
+                except Exception as exc:
+                    raise BlockExecutionError(
+                        f"блок {block.instance_id!r}: next_state не "
+                        f"является безопасным JSON: {exc}") from exc
+                updates[block.instance_id] = dict(result.next_state)
+            else:
+                if result.next_state is not None:
+                    raise BlockExecutionError(
+                        f"блок {block.instance_id!r}: stateless "
+                        "реализация вернула next_state (состояние "
+                        "stateless-блока не существует)")
+            outputs[block.instance_id] = jsonable_copy(result.outputs)
+        return outputs, updates
+
+    # --- состояние: snapshot / restore / журнал -------------------------------------
+
+    def snapshot(self) -> Mapping[str, Any]:
+        """Read-only snapshot (глубоко замороженный конверт со штампом).
+
+        Наружу НЕ отдаётся прямая ссылка на внутреннее состояние:
+        snapshot — независимая замороженная копия; изменение результата
+        невозможно (TypeError/AttributeError на любой попытке записи).
+        """
+        if self._state is None:
+            raise InvalidLifecycleTransition(
+                "snapshot: состояние не создано (экземпляр не "
+                "инициализирован)")
+        return build_snapshot_envelope(
+            self._identity.as_dict(), self._status.value, self._state)
+
+    def restore_snapshot(self, envelope: Mapping[str, Any]) -> int:
+        """Восстановление состояния из snapshot (fail-closed).
+
+        Допустимо ТОЛЬКО в статусах INITIALIZED и RESET (до активации
+        или после сброса). Проверяются: формат конверта и штамп
+        целостности, identity экземпляра (включая definition_hash и
+        profile identity), версия схемы состояния, структура и
+        инварианты. Возвращает state_version восстановленного
+        состояния.
+        """
+        if self._status not in (LifecycleStatus.INITIALIZED,
+                                LifecycleStatus.RESET):
+            raise InvalidLifecycleTransition(
+                f"restore_snapshot: восстановление допускается только "
+                f"из INITIALIZED или RESET; текущий статус "
+                f"{self._status.value}")
+        identity_payload, state_payload = \
+            validate_snapshot_envelope(envelope)
+        if identity_payload != self._identity.as_dict():
+            raise StateIntegrityError(
+                "snapshot: identity не совпадает с identity экземпляра "
+                "(восстановление чужого/изменённого состояния "
+                "запрещено; проверяются runtime_instance_id, "
+                "instrument_id, execution_run_id, definition_hash, "
+                "profile identity)")
+        state = rebuild_state_from_payload(state_payload,
+                                           self._instance_ids)
+        self._state = state
+        self._trace = ()
+        return state.state_version
+
+    def execution_trace(self) -> "Tuple[Mapping[str, Any], ...]":
+        """Append-only журнал исполнения (read-only копия кортежа)."""
+        return tuple(self._trace)
+
+    def state_payload(self) -> Optional[Mapping[str, Any]]:
+        """Read-only canonical payload состояния (для диагностики)."""
+        if self._state is None:
+            return None
+        return deep_freeze(self._state.payload())
+
+    def state_sha256(self) -> Optional[str]:
+        """Детерминированный отпечаток состояния (для тестов/replay)."""
+        if self._state is None:
+            return None
+        return self._state.state_sha256()
