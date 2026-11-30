@@ -1,0 +1,1198 @@
+{
+  "catalog_kind": "initial_catalog_v1",
+  "catalog_version": "block_catalog_initial_v1",
+  "entries": [
+    {
+      "block_id": "ema",
+      "block_version": "1.0.0",
+      "contract_version": "block_contract_v1",
+      "family": "trend",
+      "fixture": false,
+      "historical_engine_compatibility": {
+        "engines": [],
+        "notes": "Совместимость с историческим движком Stage E в Stage H.2 не подтверждена: блоков исполняющего слоя ещё нет; ENGINE_SUPPORTED может быть присвоен только отдельным протоколом подтверждения (см. BLOCK_REGISTRY_SPECIFICATION.md).",
+        "supported": false
+      },
+      "inputs": [
+        "candles_ohlcv_closed"
+      ],
+      "outputs": [
+        "ema_value"
+      ],
+      "param_specs": [
+        {
+          "default": null,
+          "description": "Период EMA, свечей",
+          "exclusive_maximum": false,
+          "maximum": null,
+          "minimum": 1,
+          "name": "period",
+          "param_type": "int",
+          "required": true
+        }
+      ],
+      "purpose": "Экспоненциальная скользящая средняя серии закрытия.",
+      "required_history_hint": 1,
+      "state_requirements": [],
+      "stateful": false,
+      "status": "SPECIFIED",
+      "usage_constraints": []
+    },
+    {
+      "block_id": "sma",
+      "block_version": "1.0.0",
+      "contract_version": "block_contract_v1",
+      "family": "trend",
+      "fixture": false,
+      "historical_engine_compatibility": {
+        "engines": [],
+        "notes": "Совместимость с историческим движком Stage E в Stage H.2 не подтверждена: блоков исполняющего слоя ещё нет; ENGINE_SUPPORTED может быть присвоен только отдельным протоколом подтверждения (см. BLOCK_REGISTRY_SPECIFICATION.md).",
+        "supported": false
+      },
+      "inputs": [
+        "candles_ohlcv_closed"
+      ],
+      "outputs": [
+        "sma_value"
+      ],
+      "param_specs": [
+        {
+          "default": null,
+          "description": "Период SMA, свечей",
+          "exclusive_maximum": false,
+          "maximum": null,
+          "minimum": 1,
+          "name": "period",
+          "param_type": "int",
+          "required": true
+        }
+      ],
+      "purpose": "Простая скользящая средняя серии закрытия.",
+      "required_history_hint": 1,
+      "state_requirements": [],
+      "stateful": false,
+      "status": "SPECIFIED",
+      "usage_constraints": []
+    },
+    {
+      "block_id": "ma_slope",
+      "block_version": "1.0.0",
+      "contract_version": "block_contract_v1",
+      "family": "trend",
+      "fixture": false,
+      "historical_engine_compatibility": {
+        "engines": [],
+        "notes": "Совместимость с историческим движком Stage E в Stage H.2 не подтверждена: блоков исполняющего слоя ещё нет; ENGINE_SUPPORTED может быть присвоен только отдельным протоколом подтверждения (см. BLOCK_REGISTRY_SPECIFICATION.md).",
+        "supported": false
+      },
+      "inputs": [
+        "candles_ohlcv_closed"
+      ],
+      "outputs": [
+        "slope_value",
+        "slope_sign"
+      ],
+      "param_specs": [
+        {
+          "default": null,
+          "description": "Период MA, свечей",
+          "exclusive_maximum": false,
+          "maximum": null,
+          "minimum": 1,
+          "name": "ma_period",
+          "param_type": "int",
+          "required": true
+        },
+        {
+          "default": null,
+          "description": "Окно сравнения наклона, свечей",
+          "exclusive_maximum": false,
+          "maximum": null,
+          "minimum": 1,
+          "name": "slope_lookback",
+          "param_type": "int",
+          "required": true
+        }
+      ],
+      "purpose": "Наклон скользящей средней (знак/величина).",
+      "required_history_hint": 2,
+      "state_requirements": [],
+      "stateful": false,
+      "status": "SPECIFIED",
+      "usage_constraints": []
+    },
+    {
+      "block_id": "adx_regime",
+      "block_version": "1.0.0",
+      "contract_version": "block_contract_v1",
+      "family": "trend",
+      "fixture": false,
+      "historical_engine_compatibility": {
+        "engines": [],
+        "notes": "Совместимость с историческим движком Stage E в Stage H.2 не подтверждена: блоков исполняющего слоя ещё нет; ENGINE_SUPPORTED может быть присвоен только отдельным протоколом подтверждения (см. BLOCK_REGISTRY_SPECIFICATION.md).",
+        "supported": false
+      },
+      "inputs": [
+        "candles_ohlcv_closed"
+      ],
+      "outputs": [
+        "regime",
+        "confirmation_counter"
+      ],
+      "param_specs": [
+        {
+          "default": null,
+          "description": "Период ADX, свечей",
+          "exclusive_maximum": false,
+          "maximum": null,
+          "minimum": 1,
+          "name": "adx_period",
+          "param_type": "int",
+          "required": true
+        },
+        {
+          "default": null,
+          "description": "Порог режима TREND, 0..100",
+          "exclusive_maximum": false,
+          "maximum": 100.0,
+          "minimum": 0.0,
+          "name": "trend_threshold",
+          "param_type": "float",
+          "required": true
+        },
+        {
+          "default": null,
+          "description": "Свечей подтверждения смены режима",
+          "exclusive_maximum": false,
+          "maximum": null,
+          "minimum": 1,
+          "name": "hysteresis_candles",
+          "param_type": "int",
+          "required": true
+        }
+      ],
+      "purpose": "Режим TREND/RANGE по ADX с гистерезисом подтверждения. Состояние обязательно (прецедент Stage B); семантика отличается от legacy fresh-manager (блокер B7 H.1) — таблица расхождений обязательна при реализации.",
+      "required_history_hint": 2,
+      "state_requirements": [
+        "regime_state_per_instrument"
+      ],
+      "stateful": true,
+      "status": "SPECIFIED",
+      "usage_constraints": [
+        "обязательное документирование отличий от legacy fresh-manager (ADX_HYSTERESIS_AUDIT.md G.2)"
+      ]
+    },
+    {
+      "block_id": "trend_structure",
+      "block_version": "1.0.0",
+      "contract_version": "block_contract_v1",
+      "family": "trend",
+      "fixture": false,
+      "historical_engine_compatibility": {
+        "engines": [],
+        "notes": "Совместимость с историческим движком Stage E в Stage H.2 не подтверждена: блоков исполняющего слоя ещё нет; ENGINE_SUPPORTED может быть присвоен только отдельным протоколом подтверждения (см. BLOCK_REGISTRY_SPECIFICATION.md).",
+        "supported": false
+      },
+      "inputs": [
+        "candles_ohlcv_closed"
+      ],
+      "outputs": [
+        "structure_direction"
+      ],
+      "param_specs": [
+        {
+          "default": null,
+          "description": "Окно поиска экстремумов, свечей",
+          "exclusive_maximum": false,
+          "maximum": null,
+          "minimum": 1,
+          "name": "lookback",
+          "param_type": "int",
+          "required": true
+        }
+      ],
+      "purpose": "Структура тренда UP/DOWN/UNDEFINED по последовательности экстремумов.",
+      "required_history_hint": 2,
+      "state_requirements": [],
+      "stateful": false,
+      "status": "SPECIFIED",
+      "usage_constraints": [
+        "UNDEFINED — обязательный допустимый исход (fail-closed неготовности)"
+      ]
+    },
+    {
+      "block_id": "macd",
+      "block_version": "1.0.0",
+      "contract_version": "block_contract_v1",
+      "family": "momentum",
+      "fixture": false,
+      "historical_engine_compatibility": {
+        "engines": [],
+        "notes": "Совместимость с историческим движком Stage E в Stage H.2 не подтверждена: блоков исполняющего слоя ещё нет; ENGINE_SUPPORTED может быть присвоен только отдельным протоколом подтверждения (см. BLOCK_REGISTRY_SPECIFICATION.md).",
+        "supported": false
+      },
+      "inputs": [
+        "candles_ohlcv_closed"
+      ],
+      "outputs": [
+        "macd_line",
+        "signal_line",
+        "histogram"
+      ],
+      "param_specs": [
+        {
+          "default": null,
+          "description": "Быстрый период EMA, свечей",
+          "exclusive_maximum": false,
+          "maximum": null,
+          "minimum": 1,
+          "name": "fast_period",
+          "param_type": "int",
+          "required": true
+        },
+        {
+          "default": null,
+          "description": "Медленный период EMA, свечей",
+          "exclusive_maximum": false,
+          "maximum": null,
+          "minimum": 1,
+          "name": "slow_period",
+          "param_type": "int",
+          "required": true
+        },
+        {
+          "default": null,
+          "description": "Период сигнальной EMA, свечей",
+          "exclusive_maximum": false,
+          "maximum": null,
+          "minimum": 1,
+          "name": "signal_period",
+          "param_type": "int",
+          "required": true
+        }
+      ],
+      "purpose": "MACD-линия и гистограмма.",
+      "required_history_hint": 2,
+      "state_requirements": [],
+      "stateful": false,
+      "status": "SPECIFIED",
+      "usage_constraints": []
+    },
+    {
+      "block_id": "rsi",
+      "block_version": "1.0.0",
+      "contract_version": "block_contract_v1",
+      "family": "momentum",
+      "fixture": false,
+      "historical_engine_compatibility": {
+        "engines": [],
+        "notes": "Совместимость с историческим движком Stage E в Stage H.2 не подтверждена: блоков исполняющего слоя ещё нет; ENGINE_SUPPORTED может быть присвоен только отдельным протоколом подтверждения (см. BLOCK_REGISTRY_SPECIFICATION.md).",
+        "supported": false
+      },
+      "inputs": [
+        "candles_ohlcv_closed"
+      ],
+      "outputs": [
+        "rsi_value"
+      ],
+      "param_specs": [
+        {
+          "default": null,
+          "description": "Период RSI, свечей",
+          "exclusive_maximum": false,
+          "maximum": null,
+          "minimum": 1,
+          "name": "period",
+          "param_type": "int",
+          "required": true
+        },
+        {
+          "default": null,
+          "description": "Нижний уровень, 0..100",
+          "exclusive_maximum": false,
+          "maximum": 100.0,
+          "minimum": 0.0,
+          "name": "oversold_level",
+          "param_type": "float",
+          "required": true
+        },
+        {
+          "default": null,
+          "description": "Верхний уровень, 0..100",
+          "exclusive_maximum": false,
+          "maximum": 100.0,
+          "minimum": 0.0,
+          "name": "overbought_level",
+          "param_type": "float",
+          "required": true
+        }
+      ],
+      "purpose": "Индекс относительной силы RSI.",
+      "required_history_hint": 1,
+      "state_requirements": [],
+      "stateful": false,
+      "status": "SPECIFIED",
+      "usage_constraints": [
+        "инвертированные пороги запрещены (прецедент schema.py Stage A)"
+      ]
+    },
+    {
+      "block_id": "roc",
+      "block_version": "1.0.0",
+      "contract_version": "block_contract_v1",
+      "family": "momentum",
+      "fixture": false,
+      "historical_engine_compatibility": {
+        "engines": [],
+        "notes": "Совместимость с историческим движком Stage E в Stage H.2 не подтверждена: блоков исполняющего слоя ещё нет; ENGINE_SUPPORTED может быть присвоен только отдельным протоколом подтверждения (см. BLOCK_REGISTRY_SPECIFICATION.md).",
+        "supported": false
+      },
+      "inputs": [
+        "candles_ohlcv_closed"
+      ],
+      "outputs": [
+        "roc_value"
+      ],
+      "param_specs": [
+        {
+          "default": null,
+          "description": "Период ROC, свечей",
+          "exclusive_maximum": false,
+          "maximum": null,
+          "minimum": 1,
+          "name": "period",
+          "param_type": "int",
+          "required": true
+        }
+      ],
+      "purpose": "Rate of Change — скорость изменения цены, %.",
+      "required_history_hint": 1,
+      "state_requirements": [],
+      "stateful": false,
+      "status": "SPECIFIED",
+      "usage_constraints": []
+    },
+    {
+      "block_id": "stochastic",
+      "block_version": "1.0.0",
+      "contract_version": "block_contract_v1",
+      "family": "momentum",
+      "fixture": false,
+      "historical_engine_compatibility": {
+        "engines": [],
+        "notes": "Совместимость с историческим движком Stage E в Stage H.2 не подтверждена: блоков исполняющего слоя ещё нет; ENGINE_SUPPORTED может быть присвоен только отдельным протоколом подтверждения (см. BLOCK_REGISTRY_SPECIFICATION.md).",
+        "supported": false
+      },
+      "inputs": [
+        "candles_ohlcv_closed"
+      ],
+      "outputs": [
+        "k_value",
+        "d_value"
+      ],
+      "param_specs": [
+        {
+          "default": null,
+          "description": "Период %K, свечей",
+          "exclusive_maximum": false,
+          "maximum": null,
+          "minimum": 1,
+          "name": "k_period",
+          "param_type": "int",
+          "required": true
+        },
+        {
+          "default": null,
+          "description": "Период %D, свечей",
+          "exclusive_maximum": false,
+          "maximum": null,
+          "minimum": 1,
+          "name": "d_period",
+          "param_type": "int",
+          "required": true
+        }
+      ],
+      "purpose": "Stochastic %K/%D.",
+      "required_history_hint": 2,
+      "state_requirements": [],
+      "stateful": false,
+      "status": "SPECIFIED",
+      "usage_constraints": []
+    },
+    {
+      "block_id": "atr",
+      "block_version": "1.0.0",
+      "contract_version": "block_contract_v1",
+      "family": "volatility",
+      "fixture": false,
+      "historical_engine_compatibility": {
+        "engines": [],
+        "notes": "Совместимость с историческим движком Stage E в Stage H.2 не подтверждена: блоков исполняющего слоя ещё нет; ENGINE_SUPPORTED может быть присвоен только отдельным протоколом подтверждения (см. BLOCK_REGISTRY_SPECIFICATION.md).",
+        "supported": false
+      },
+      "inputs": [
+        "candles_ohlcv_closed"
+      ],
+      "outputs": [
+        "atr_value"
+      ],
+      "param_specs": [
+        {
+          "default": null,
+          "description": "Период ATR, свечей",
+          "exclusive_maximum": false,
+          "maximum": null,
+          "minimum": 1,
+          "name": "period",
+          "param_type": "int",
+          "required": true
+        }
+      ],
+      "purpose": "Средний истинный диапазон ATR.",
+      "required_history_hint": 1,
+      "state_requirements": [],
+      "stateful": false,
+      "status": "SPECIFIED",
+      "usage_constraints": []
+    },
+    {
+      "block_id": "bollinger",
+      "block_version": "1.0.0",
+      "contract_version": "block_contract_v1",
+      "family": "volatility",
+      "fixture": false,
+      "historical_engine_compatibility": {
+        "engines": [],
+        "notes": "Совместимость с историческим движком Stage E в Stage H.2 не подтверждена: блоков исполняющего слоя ещё нет; ENGINE_SUPPORTED может быть присвоен только отдельным протоколом подтверждения (см. BLOCK_REGISTRY_SPECIFICATION.md).",
+        "supported": false
+      },
+      "inputs": [
+        "candles_ohlcv_closed"
+      ],
+      "outputs": [
+        "upper_band",
+        "middle_band",
+        "lower_band"
+      ],
+      "param_specs": [
+        {
+          "default": null,
+          "description": "Период полос, свечей",
+          "exclusive_maximum": false,
+          "maximum": null,
+          "minimum": 1,
+          "name": "period",
+          "param_type": "int",
+          "required": true
+        },
+        {
+          "default": null,
+          "description": "Множитель СКО, строго >0 (прецедент schema.py)",
+          "exclusive_maximum": true,
+          "maximum": null,
+          "minimum": 0.0,
+          "name": "std_dev",
+          "param_type": "float",
+          "required": true
+        }
+      ],
+      "purpose": "Полосы Боллинджера (период, множитель СКО).",
+      "required_history_hint": 1,
+      "state_requirements": [],
+      "stateful": false,
+      "status": "SPECIFIED",
+      "usage_constraints": []
+    },
+    {
+      "block_id": "bb_width",
+      "block_version": "1.0.0",
+      "contract_version": "block_contract_v1",
+      "family": "volatility",
+      "fixture": false,
+      "historical_engine_compatibility": {
+        "engines": [],
+        "notes": "Совместимость с историческим движком Stage E в Stage H.2 не подтверждена: блоков исполняющего слоя ещё нет; ENGINE_SUPPORTED может быть присвоен только отдельным протоколом подтверждения (см. BLOCK_REGISTRY_SPECIFICATION.md).",
+        "supported": false
+      },
+      "inputs": [
+        "candles_ohlcv_closed"
+      ],
+      "outputs": [
+        "bb_width_value"
+      ],
+      "param_specs": [
+        {
+          "default": null,
+          "description": "Период полос, свечей",
+          "exclusive_maximum": false,
+          "maximum": null,
+          "minimum": 1,
+          "name": "period",
+          "param_type": "int",
+          "required": true
+        },
+        {
+          "default": null,
+          "description": "Множитель СКО, строго >0",
+          "exclusive_maximum": true,
+          "maximum": null,
+          "minimum": 0.0,
+          "name": "std_dev",
+          "param_type": "float",
+          "required": true
+        }
+      ],
+      "purpose": "Ширина полос Боллинджера (сжатие/расширение).",
+      "required_history_hint": 1,
+      "state_requirements": [],
+      "stateful": false,
+      "status": "SPECIFIED",
+      "usage_constraints": []
+    },
+    {
+      "block_id": "donchian",
+      "block_version": "1.0.0",
+      "contract_version": "block_contract_v1",
+      "family": "breakout_price_structure",
+      "fixture": false,
+      "historical_engine_compatibility": {
+        "engines": [],
+        "notes": "Совместимость с историческим движком Stage E в Stage H.2 не подтверждена: блоков исполняющего слоя ещё нет; ENGINE_SUPPORTED может быть присвоен только отдельным протоколом подтверждения (см. BLOCK_REGISTRY_SPECIFICATION.md).",
+        "supported": false
+      },
+      "inputs": [
+        "candles_ohlcv_closed"
+      ],
+      "outputs": [
+        "upper_channel",
+        "lower_channel"
+      ],
+      "param_specs": [
+        {
+          "default": null,
+          "description": "Окно канала, свечей",
+          "exclusive_maximum": false,
+          "maximum": null,
+          "minimum": 1,
+          "name": "period",
+          "param_type": "int",
+          "required": true
+        }
+      ],
+      "purpose": "Канал Дончиана (верхняя/нижняя граница окна).",
+      "required_history_hint": 1,
+      "state_requirements": [],
+      "stateful": false,
+      "status": "SPECIFIED",
+      "usage_constraints": []
+    },
+    {
+      "block_id": "local_high_low",
+      "block_version": "1.0.0",
+      "contract_version": "block_contract_v1",
+      "family": "breakout_price_structure",
+      "fixture": false,
+      "historical_engine_compatibility": {
+        "engines": [],
+        "notes": "Совместимость с историческим движком Stage E в Stage H.2 не подтверждена: блоков исполняющего слоя ещё нет; ENGINE_SUPPORTED может быть присвоен только отдельным протоколом подтверждения (см. BLOCK_REGISTRY_SPECIFICATION.md).",
+        "supported": false
+      },
+      "inputs": [
+        "candles_ohlcv_closed"
+      ],
+      "outputs": [
+        "local_high",
+        "local_low"
+      ],
+      "param_specs": [
+        {
+          "default": null,
+          "description": "Окно локальных экстремумов, свечей",
+          "exclusive_maximum": false,
+          "maximum": null,
+          "minimum": 1,
+          "name": "window",
+          "param_type": "int",
+          "required": true
+        }
+      ],
+      "purpose": "Локальные High/Low в заданном окне.",
+      "required_history_hint": 1,
+      "state_requirements": [],
+      "stateful": false,
+      "status": "SPECIFIED",
+      "usage_constraints": []
+    },
+    {
+      "block_id": "relative_volume",
+      "block_version": "1.0.0",
+      "contract_version": "block_contract_v1",
+      "family": "volume",
+      "fixture": false,
+      "historical_engine_compatibility": {
+        "engines": [],
+        "notes": "Совместимость с историческим движком Stage E в Stage H.2 не подтверждена: блоков исполняющего слоя ещё нет; ENGINE_SUPPORTED может быть присвоен только отдельным протоколом подтверждения (см. BLOCK_REGISTRY_SPECIFICATION.md).",
+        "supported": false
+      },
+      "inputs": [
+        "candles_ohlcv_closed"
+      ],
+      "outputs": [
+        "relative_volume_value"
+      ],
+      "param_specs": [
+        {
+          "default": null,
+          "description": "Окно усреднения объёма, свечей",
+          "exclusive_maximum": false,
+          "maximum": null,
+          "minimum": 1,
+          "name": "window",
+          "param_type": "int",
+          "required": true
+        },
+        {
+          "default": null,
+          "description": "Множитель всплеска; >=0; 0.0 отключает проверку (прецедент schema.py)",
+          "exclusive_maximum": false,
+          "maximum": null,
+          "minimum": 0.0,
+          "name": "spike_factor",
+          "param_type": "float",
+          "required": true
+        }
+      ],
+      "purpose": "Объём к среднему окна.",
+      "required_history_hint": 1,
+      "state_requirements": [],
+      "stateful": false,
+      "status": "SPECIFIED",
+      "usage_constraints": []
+    },
+    {
+      "block_id": "obv",
+      "block_version": "1.0.0",
+      "contract_version": "block_contract_v1",
+      "family": "volume",
+      "fixture": false,
+      "historical_engine_compatibility": {
+        "engines": [],
+        "notes": "Совместимость с историческим движком Stage E в Stage H.2 не подтверждена: блоков исполняющего слоя ещё нет; ENGINE_SUPPORTED может быть присвоен только отдельным протоколом подтверждения (см. BLOCK_REGISTRY_SPECIFICATION.md).",
+        "supported": false
+      },
+      "inputs": [
+        "candles_ohlcv_closed"
+      ],
+      "outputs": [
+        "obv_value"
+      ],
+      "param_specs": [],
+      "purpose": "On-Balance Volume — накопленный баланс объёма.",
+      "required_history_hint": 1,
+      "state_requirements": [],
+      "stateful": false,
+      "status": "SPECIFIED",
+      "usage_constraints": []
+    },
+    {
+      "block_id": "turnover",
+      "block_version": "1.0.0",
+      "contract_version": "block_contract_v1",
+      "family": "volume",
+      "fixture": false,
+      "historical_engine_compatibility": {
+        "engines": [],
+        "notes": "Совместимость с историческим движком Stage E в Stage H.2 не подтверждена: блоков исполняющего слоя ещё нет; ENGINE_SUPPORTED может быть присвоен только отдельным протоколом подтверждения (см. BLOCK_REGISTRY_SPECIFICATION.md).",
+        "supported": false
+      },
+      "inputs": [
+        "candles_ohlcv_closed"
+      ],
+      "outputs": [
+        "turnover_value"
+      ],
+      "param_specs": [
+        {
+          "default": null,
+          "description": "Окно оборота, свечей",
+          "exclusive_maximum": false,
+          "maximum": null,
+          "minimum": 1,
+          "name": "window",
+          "param_type": "int",
+          "required": true
+        }
+      ],
+      "purpose": "Оборот (volume * цена) за окно.",
+      "required_history_hint": 1,
+      "state_requirements": [],
+      "stateful": false,
+      "status": "SPECIFIED",
+      "usage_constraints": []
+    },
+    {
+      "block_id": "and_group",
+      "block_version": "1.0.0",
+      "contract_version": "block_contract_v1",
+      "family": "entry_confirmation",
+      "fixture": false,
+      "historical_engine_compatibility": {
+        "engines": [],
+        "notes": "Совместимость с историческим движком Stage E в Stage H.2 не подтверждена: блоков исполняющего слоя ещё нет; ENGINE_SUPPORTED может быть присвоен только отдельным протоколом подтверждения (см. BLOCK_REGISTRY_SPECIFICATION.md).",
+        "supported": false
+      },
+      "inputs": [],
+      "outputs": [
+        "group_result"
+      ],
+      "param_specs": [],
+      "purpose": "Композиционная группа AND: истинна, когда истинны все дочерние условия. Дочерние условия задаются в entry_logic definition, не в реестре.",
+      "required_history_hint": 0,
+      "state_requirements": [],
+      "stateful": false,
+      "status": "SPECIFIED",
+      "usage_constraints": []
+    },
+    {
+      "block_id": "or_group",
+      "block_version": "1.0.0",
+      "contract_version": "block_contract_v1",
+      "family": "entry_confirmation",
+      "fixture": false,
+      "historical_engine_compatibility": {
+        "engines": [],
+        "notes": "Совместимость с историческим движком Stage E в Stage H.2 не подтверждена: блоков исполняющего слоя ещё нет; ENGINE_SUPPORTED может быть присвоен только отдельным протоколом подтверждения (см. BLOCK_REGISTRY_SPECIFICATION.md).",
+        "supported": false
+      },
+      "inputs": [],
+      "outputs": [
+        "group_result"
+      ],
+      "param_specs": [],
+      "purpose": "Композиционная группа OR: истинна, когда истинно хотя бы одно дочернее условие.",
+      "required_history_hint": 0,
+      "state_requirements": [],
+      "stateful": false,
+      "status": "SPECIFIED",
+      "usage_constraints": []
+    },
+    {
+      "block_id": "mandatory_set",
+      "block_version": "1.0.0",
+      "contract_version": "block_contract_v1",
+      "family": "entry_confirmation",
+      "fixture": false,
+      "historical_engine_compatibility": {
+        "engines": [],
+        "notes": "Совместимость с историческим движком Stage E в Stage H.2 не подтверждена: блоков исполняющего слоя ещё нет; ENGINE_SUPPORTED может быть присвоен только отдельным протоколом подтверждения (см. BLOCK_REGISTRY_SPECIFICATION.md).",
+        "supported": false
+      },
+      "inputs": [],
+      "outputs": [
+        "mandatory_result"
+      ],
+      "param_specs": [],
+      "purpose": "Набор ОБЯЗАТЕЛЬНЫХ условий входа: все должны быть истинны (семантика mandatory-списка entry_logic).",
+      "required_history_hint": 0,
+      "state_requirements": [],
+      "stateful": false,
+      "status": "SPECIFIED",
+      "usage_constraints": []
+    },
+    {
+      "block_id": "entry_veto",
+      "block_version": "1.0.0",
+      "contract_version": "block_contract_v1",
+      "family": "entry_confirmation",
+      "fixture": false,
+      "historical_engine_compatibility": {
+        "engines": [],
+        "notes": "Совместимость с историческим движком Stage E в Stage H.2 не подтверждена: блоков исполняющего слоя ещё нет; ENGINE_SUPPORTED может быть присвоен только отдельным протоколом подтверждения (см. BLOCK_REGISTRY_SPECIFICATION.md).",
+        "supported": false
+      },
+      "inputs": [],
+      "outputs": [
+        "veto_result"
+      ],
+      "param_specs": [],
+      "purpose": "Условие ЗАПРЕТА входа: истинность ветирует вход независимо от остальных условий (семантика veto-списка).",
+      "required_history_hint": 0,
+      "state_requirements": [],
+      "stateful": false,
+      "status": "SPECIFIED",
+      "usage_constraints": [
+        "veto имеет приоритет над mandatory и scoring-группами"
+      ]
+    },
+    {
+      "block_id": "close_candle_confirmation",
+      "block_version": "1.0.0",
+      "contract_version": "block_contract_v1",
+      "family": "entry_confirmation",
+      "fixture": false,
+      "historical_engine_compatibility": {
+        "engines": [],
+        "notes": "Совместимость с историческим движком Stage E в Stage H.2 не подтверждена: блоков исполняющего слоя ещё нет; ENGINE_SUPPORTED может быть присвоен только отдельным протоколом подтверждения (см. BLOCK_REGISTRY_SPECIFICATION.md).",
+        "supported": false
+      },
+      "inputs": [],
+      "outputs": [
+        "confirmation_result"
+      ],
+      "param_specs": [],
+      "purpose": "Подтверждение решения на ЗАКРЫТИИ свечи (инвариант движка Stage E: решения на закрытии, исполнение open(i+1)).",
+      "required_history_hint": 0,
+      "state_requirements": [],
+      "stateful": false,
+      "status": "SPECIFIED",
+      "usage_constraints": [
+        "единственная допустимая точка решения — закрытие свечи"
+      ]
+    },
+    {
+      "block_id": "initial_stop",
+      "block_version": "1.0.0",
+      "contract_version": "block_contract_v1",
+      "family": "position_management_exit",
+      "fixture": false,
+      "historical_engine_compatibility": {
+        "engines": [],
+        "notes": "Совместимость с историческим движком Stage E в Stage H.2 не подтверждена: блоков исполняющего слоя ещё нет; ENGINE_SUPPORTED может быть присвоен только отдельным протоколом подтверждения (см. BLOCK_REGISTRY_SPECIFICATION.md).",
+        "supported": false
+      },
+      "inputs": [],
+      "outputs": [
+        "stop_level_decl"
+      ],
+      "param_specs": [
+        {
+          "default": null,
+          "description": "Доля цены входа; интервал (0; 1] — семантика Stage D/E",
+          "exclusive_maximum": false,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "name": "stop_fraction",
+          "param_type": "float",
+          "required": true
+        }
+      ],
+      "purpose": "Первоначальный защитный стоп как доля цены входа. Совместимость: stop_loss_fraction EngineConfig (Stage E, фиксированная доля).",
+      "required_history_hint": 0,
+      "state_requirements": [],
+      "stateful": false,
+      "status": "SPECIFIED",
+      "usage_constraints": [
+        "обязательный защитный стоп при входе (инвариант семейств, SAFETY)"
+      ]
+    },
+    {
+      "block_id": "fixed_target",
+      "block_version": "1.0.0",
+      "contract_version": "block_contract_v1",
+      "family": "position_management_exit",
+      "fixture": false,
+      "historical_engine_compatibility": {
+        "engines": [],
+        "notes": "Совместимость с историческим движком Stage E в Stage H.2 не подтверждена: блоков исполняющего слоя ещё нет; ENGINE_SUPPORTED может быть присвоен только отдельным протоколом подтверждения (см. BLOCK_REGISTRY_SPECIFICATION.md).",
+        "supported": false
+      },
+      "inputs": [],
+      "outputs": [
+        "target_level_decl"
+      ],
+      "param_specs": [
+        {
+          "default": null,
+          "description": "Доля цены входа; (0; 1] либо отключение",
+          "exclusive_maximum": false,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "name": "target_fraction",
+          "param_type": "float",
+          "required": true
+        }
+      ],
+      "purpose": "Фиксированная цель как доля цены входа. Совместимость: take_profit_fraction EngineConfig; None = ЯВНОЕ отключение.",
+      "required_history_hint": 0,
+      "state_requirements": [],
+      "stateful": false,
+      "status": "SPECIFIED",
+      "usage_constraints": []
+    },
+    {
+      "block_id": "atr_stop",
+      "block_version": "1.0.0",
+      "contract_version": "block_contract_v1",
+      "family": "position_management_exit",
+      "fixture": false,
+      "historical_engine_compatibility": {
+        "engines": [],
+        "notes": "Совместимость с историческим движком Stage E в Stage H.2 не подтверждена: блоков исполняющего слоя ещё нет; ENGINE_SUPPORTED может быть присвоен только отдельным протоколом подтверждения (см. BLOCK_REGISTRY_SPECIFICATION.md).",
+        "supported": false
+      },
+      "inputs": [
+        "candles_ohlcv_closed"
+      ],
+      "outputs": [
+        "stop_level_decl"
+      ],
+      "param_specs": [
+        {
+          "default": null,
+          "description": "Период ATR, свечей",
+          "exclusive_maximum": false,
+          "maximum": null,
+          "minimum": 1,
+          "name": "atr_period",
+          "param_type": "int",
+          "required": true
+        },
+        {
+          "default": null,
+          "description": "Множитель ATR, строго >0",
+          "exclusive_maximum": true,
+          "maximum": null,
+          "minimum": 0.0,
+          "name": "stop_multiplier",
+          "param_type": "float",
+          "required": true
+        }
+      ],
+      "purpose": "ATR-стоп. В историческом движке Stage E НЕТ (стоп = доля; live-модель ATR — risk_manager.py) — будущий этап (Exit Engine, EG-1).",
+      "required_history_hint": 1,
+      "state_requirements": [],
+      "stateful": false,
+      "status": "SPECIFIED",
+      "usage_constraints": [
+        "НЕ объявлять ENGINE_SUPPORTED до принятия Exit Engine"
+      ]
+    },
+    {
+      "block_id": "trailing_stop",
+      "block_version": "1.0.0",
+      "contract_version": "block_contract_v1",
+      "family": "position_management_exit",
+      "fixture": false,
+      "historical_engine_compatibility": {
+        "engines": [],
+        "notes": "Совместимость с историческим движком Stage E в Stage H.2 не подтверждена: блоков исполняющего слоя ещё нет; ENGINE_SUPPORTED может быть присвоен только отдельным протоколом подтверждения (см. BLOCK_REGISTRY_SPECIFICATION.md).",
+        "supported": false
+      },
+      "inputs": [
+        "candles_ohlcv_closed"
+      ],
+      "outputs": [
+        "stop_level_decl"
+      ],
+      "param_specs": [
+        {
+          "default": null,
+          "description": "Период ATR, свечей",
+          "exclusive_maximum": false,
+          "maximum": null,
+          "minimum": 1,
+          "name": "atr_period",
+          "param_type": "int",
+          "required": true
+        },
+        {
+          "default": null,
+          "description": "Множитель ATR, строго >0",
+          "exclusive_maximum": true,
+          "maximum": null,
+          "minimum": 0.0,
+          "name": "trail_multiplier",
+          "param_type": "float",
+          "required": true
+        }
+      ],
+      "purpose": "Трейлинг-стоп. В движке Stage E НЕТ (BE_TRAIL_ENABLED=False в live) — будущий этап.",
+      "required_history_hint": 1,
+      "state_requirements": [],
+      "stateful": false,
+      "status": "SPECIFIED",
+      "usage_constraints": [
+        "НЕ объявлять ENGINE_SUPPORTED до принятия Exit Engine"
+      ]
+    },
+    {
+      "block_id": "break_even",
+      "block_version": "1.0.0",
+      "contract_version": "block_contract_v1",
+      "family": "position_management_exit",
+      "fixture": false,
+      "historical_engine_compatibility": {
+        "engines": [],
+        "notes": "Совместимость с историческим движком Stage E в Stage H.2 не подтверждена: блоков исполняющего слоя ещё нет; ENGINE_SUPPORTED может быть присвоен только отдельным протоколом подтверждения (см. BLOCK_REGISTRY_SPECIFICATION.md).",
+        "supported": false
+      },
+      "inputs": [],
+      "outputs": [
+        "stop_level_decl"
+      ],
+      "param_specs": [
+        {
+          "default": null,
+          "description": "Порог в долях R, строго >0",
+          "exclusive_maximum": true,
+          "maximum": null,
+          "minimum": 0.0,
+          "name": "trigger_r",
+          "param_type": "float",
+          "required": true
+        }
+      ],
+      "purpose": "Перевод стопа в безубыток. В движке Stage E НЕТ — будущий этап.",
+      "required_history_hint": 0,
+      "state_requirements": [],
+      "stateful": false,
+      "status": "SPECIFIED",
+      "usage_constraints": [
+        "НЕ объявлять ENGINE_SUPPORTED до принятия Exit Engine"
+      ]
+    },
+    {
+      "block_id": "partial_close",
+      "block_version": "1.0.0",
+      "contract_version": "block_contract_v1",
+      "family": "position_management_exit",
+      "fixture": false,
+      "historical_engine_compatibility": {
+        "engines": [],
+        "notes": "Совместимость с историческим движком Stage E в Stage H.2 не подтверждена: блоков исполняющего слоя ещё нет; ENGINE_SUPPORTED может быть присвоен только отдельным протоколом подтверждения (см. BLOCK_REGISTRY_SPECIFICATION.md).",
+        "supported": false
+      },
+      "inputs": [],
+      "outputs": [
+        "close_fraction_decl"
+      ],
+      "param_specs": [
+        {
+          "default": null,
+          "description": "Доля закрытия; интервал (0; 1)",
+          "exclusive_maximum": false,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "name": "close_fraction",
+          "param_type": "float",
+          "required": true
+        }
+      ],
+      "purpose": "Частичная фиксация. В движке Stage E НЕТ (частичные исполнения NOT SUPPORTED) — будущий этап.",
+      "required_history_hint": 0,
+      "state_requirements": [],
+      "stateful": false,
+      "status": "SPECIFIED",
+      "usage_constraints": [
+        "НЕ объявлять ENGINE_SUPPORTED до принятия Exit Engine"
+      ]
+    },
+    {
+      "block_id": "time_exit",
+      "block_version": "1.0.0",
+      "contract_version": "block_contract_v1",
+      "family": "position_management_exit",
+      "fixture": false,
+      "historical_engine_compatibility": {
+        "engines": [],
+        "notes": "Совместимость с историческим движком Stage E в Stage H.2 не подтверждена: блоков исполняющего слоя ещё нет; ENGINE_SUPPORTED может быть присвоен только отдельным протоколом подтверждения (см. BLOCK_REGISTRY_SPECIFICATION.md).",
+        "supported": false
+      },
+      "inputs": [],
+      "outputs": [
+        "exit_signal_decl"
+      ],
+      "param_specs": [
+        {
+          "default": null,
+          "description": "Максимум свечей удержания",
+          "exclusive_maximum": false,
+          "maximum": null,
+          "minimum": 1,
+          "name": "max_bars_in_position",
+          "param_type": "int",
+          "required": true
+        }
+      ],
+      "purpose": "Выход по времени удержания. В движке Stage E НЕТ — будущий этап.",
+      "required_history_hint": 0,
+      "state_requirements": [],
+      "stateful": false,
+      "status": "SPECIFIED",
+      "usage_constraints": [
+        "НЕ объявлять ENGINE_SUPPORTED до принятия Exit Engine"
+      ]
+    },
+    {
+      "block_id": "risk_per_trade",
+      "block_version": "1.0.0",
+      "contract_version": "block_contract_v1",
+      "family": "risk_declaration",
+      "fixture": false,
+      "historical_engine_compatibility": {
+        "engines": [],
+        "notes": "Совместимость с историческим движком Stage E в Stage H.2 не подтверждена: блоков исполняющего слоя ещё нет; ENGINE_SUPPORTED может быть присвоен только отдельным протоколом подтверждения (см. BLOCK_REGISTRY_SPECIFICATION.md).",
+        "supported": false
+      },
+      "inputs": [],
+      "outputs": [
+        "risk_budget_decl"
+      ],
+      "param_specs": [
+        {
+          "default": null,
+          "description": "Доля капитала на сделку; (0; 1] — семантика Stage D",
+          "exclusive_maximum": false,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "name": "risk_fraction",
+          "param_type": "float",
+          "required": true
+        }
+      ],
+      "purpose": "ДЕКЛАРАЦИЯ риска на сделку. Семантика: требование стратегии, принимаемое/отклоняемое Portfolio & Risk Manager (стратегия не получает механизма самостоятельного сайзинга — принцип 4/5 SAFETY). Совместимость: risk_per_trade_fraction Stage D.",
+      "required_history_hint": 0,
+      "state_requirements": [],
+      "stateful": false,
+      "status": "SPECIFIED",
+      "usage_constraints": []
+    },
+    {
+      "block_id": "exposure_limit",
+      "block_version": "1.0.0",
+      "contract_version": "block_contract_v1",
+      "family": "risk_declaration",
+      "fixture": false,
+      "historical_engine_compatibility": {
+        "engines": [],
+        "notes": "Совместимость с историческим движком Stage E в Stage H.2 не подтверждена: блоков исполняющего слоя ещё нет; ENGINE_SUPPORTED может быть присвоен только отдельным протоколом подтверждения (см. BLOCK_REGISTRY_SPECIFICATION.md).",
+        "supported": false
+      },
+      "inputs": [],
+      "outputs": [
+        "exposure_limit_decl"
+      ],
+      "param_specs": [
+        {
+          "default": null,
+          "description": "Максимальная доля экспозиции; (0; 1]",
+          "exclusive_maximum": false,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "name": "max_exposure_fraction",
+          "param_type": "float",
+          "required": true
+        }
+      ],
+      "purpose": "ДЕКЛАРАЦИЯ ограничения экспозиции. Портфельного механизма в движке НЕТ (NOT SUPPORTED) — будущий этап.",
+      "required_history_hint": 0,
+      "state_requirements": [],
+      "stateful": false,
+      "status": "SPECIFIED",
+      "usage_constraints": [
+        "НЕ объявлять ENGINE_SUPPORTED до принятия Portfolio & Risk Manager"
+      ]
+    }
+  ],
+  "schema_version": "block_catalog_v1"
+}

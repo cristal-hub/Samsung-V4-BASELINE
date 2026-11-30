@@ -1,0 +1,61 @@
+===============================================================================
+SAMSUNG V4 — STAGE H.2 — NO CHANGES PROOF
+Доказательство отсутствия изменений вне папки H.2
+===============================================================================
+
+Дата проверки: 2026-11-30 (UTC). Метод: свежий read-only клон
+https://github.com/cristal-hub/Samsung-V4-BASELINE.git в
+ОТДЕЛЬНУЮ директорию (work/h2_baseline_ref); рабочие копии и
+принятые поставки предыдущих этапов не открывались на запись.
+
+1. ФАКТИЧЕСКИЙ HEAD И ЯКОРЯ
+-------------------------------------------------------------------------------
+git ls-remote HEAD: 4be5eb78155b837351b25b7a3caf5cc3d5805a2c
+HEAD tree:         080069e7dfb57366876649bdc07a7a2075d83d00
+Ожидание ТЗ H.2 §1: HEAD 4be5eb78155b837351b25b7a3caf5cc3d5805a2c
+git status --porcelain: (пусто — рабочая копия чиста)
+git diff --stat: (пусто — 0 изменённых файлов)
+
+Якоря (git cat-file -t = commit для всех):
+  baseline_initial                   884cefd6f12a99f6adc14b5ed4c9eeda21d32e04 -> commit
+  stage_a_2_1_accepted               103d22d34d483fbb7179d1fef07dd0e24b51dfcd -> commit
+  stage_b_1_accepted                 e413c5bd6bdec436ffd7aeece4c28b5e969c6306 -> commit
+  stage_c_1_accepted                 ee5080828dc71af5091d172568c7f6072c91196a -> commit
+  stage_e_1_accepted                 b6bcc5bc1e49a753d5903884b3d446471d7073d0 -> commit
+  stage_f_accepted                   7ab2b360388535914a9e3206890860d67dd17fb8 -> commit
+  stage_g_accepted                   bfe8f54ee19c69a94d5b126c9e166ee8e467a8fd -> commit
+  repo_head_after_stage_g1           674182f729aecfc9157900c69bf57ed9148d37b4 -> commit
+  stage_g2_accepted                  ec0ab4353fec92b759a695d293b178973f2e3b66 -> commit
+  repo_head_after_stage_h1           83513501e9a7bafdd4e29969f9df66e5f040c4c5 -> commit
+  repo_head_after_stage_h1_1 (HEAD)  4be5eb78155b837351b25b7a3caf5cc3d5805a2c -> commit
+
+2. ЧТО СОЗДАНО (весь объём записи за Stage H.2)
+-------------------------------------------------------------------------------
+ЕДИНСТВЕННОЕ место записи — новая папка поставки:
+  SAMSUNG_V4_STAGE_H2_STRATEGY_PROFILES_AND_REGISTRY/
+  файлов: 63; суммарный объём: 503951 байт
+Служебные каталоги инструментов ВНЕ поставки (work/): сборка
+read-only копий принятых снимков для тестового окружения,
+генераторы каталога/примеров, сбор доказательств. Принятые
+файлы при этом только ЧИТАЛИСЬ (копирование), не изменялись.
+
+3. ЦЕЛОСТНОСТЬ ПРИНЯТОГО STAGE A API (проверка моста)
+-------------------------------------------------------------------------------
+candidate/strategy_api.py (read-only копия accepted-снимка):
+  SHA-256 = 94330280e6c64c84aad8c75f1c4bd2099624b8b477e4e7682646ad266b33d3ee
+  ожидался = 94330280e6c64c84aad8c75f1c4bd2099624b8b477e4e7682646ad266b33d3ee
+  совпадение: True
+
+4. ПРИНЯТЫЕ ТЕСТЫ НЕ ЗАДЕТЫ (прогон в окружении с H.2 рядом)
+-------------------------------------------------------------------------------
+candidate/tests/test_stage_a_strategy_api.py            22 passed
+candidate/tests/test_research_run_spec.py (G.2)         28 passed
+candidate/tests/test_research_identity.py (G.2)         28 passed
+ИТОГО принятых: 78 passed, 0 failed, 0 changed files
+
+5. ВЫВОД
+-------------------------------------------------------------------------------
+Изменений файлов Stage A–G.2, candidate и любых принятых пакетов
+НЕТ. Все новые файлы лежат исключительно в новой папке H.2.
+Любое изменение вне H.2 отсутствует по построению рабочего процесса
+и подтверждено: git status чист, 0 diff, принятые тесты зелёные.

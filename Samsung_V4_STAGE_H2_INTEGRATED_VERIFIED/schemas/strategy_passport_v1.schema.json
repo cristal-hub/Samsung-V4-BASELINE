@@ -1,0 +1,75 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://samsung-v4.local/stage_h2/strategy_passport_v1.schema.json",
+  "title": "Samsung V4 Strategy Passport v1 (Stage H.2)",
+  "description": "Информативная JSON Schema Strategy Passport. Паспорт строится детерминированно (build_passport) и обязан сверяться с Definition+реестром (verify_passport; несовпадение — fail-closed). passport_sha256 вычисляется по каноническому JSON паспорта БЕЗ этого поля.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "strategy_id", "strategy_version", "family", "definition_sha256", "block_catalog_version", "block_catalog_sha256", "blocks", "param_specs", "required_params", "optional_params", "compatible_profiles", "activation_mode", "constraints", "data_requirements", "entry_exit_summary", "logic_components", "supported_engines", "engine_support_status", "passport_sha256"],
+  "properties": {
+    "schema_version": {"const": "strategy_passport_v1"},
+    "strategy_id": {"type": "string", "pattern": "^[a-z][a-z0-9_]{2,63}$"},
+    "strategy_version": {"type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"},
+    "family": {"type": "string", "pattern": "^[a-z][a-z0-9_]{2,63}$"},
+    "definition_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "block_catalog_version": {"type": "array", "items": {"type": "string"}, "description": "Отсортированный перечень версий каталогов, из которых собран реестр"},
+    "block_catalog_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "blocks": {
+      "type": "array", "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["instance_id", "block_id", "block_version", "role", "family", "status", "stateful"],
+        "properties": {
+          "instance_id": {"type": "string"},
+          "block_id": {"type": "string"},
+          "block_version": {"type": "string"},
+          "role": {"enum": ["entry_filter", "entry_confirmation", "exit_rule", "risk_declaration"]},
+          "family": {"enum": ["trend", "momentum", "volatility", "breakout_price_structure", "volume", "entry_confirmation", "position_management_exit", "risk_declaration"]},
+          "status": {"enum": ["SPECIFIED", "REGISTERED", "IMPLEMENTED", "TESTED", "ENGINE_SUPPORTED"]},
+          "stateful": {"type": "boolean"}
+        }
+      }
+    },
+    "param_specs": {"type": "array", "items": {"type": "object"}, "description": "Union-набор ParamSpec-описаний стратегии (имена экземпляров: <instance_id>.<param>)"},
+    "required_params": {"type": "array", "items": {"type": "string"}},
+    "optional_params": {"type": "array", "items": {"type": "string"}},
+    "compatible_profiles": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schema_version", "strategy_id", "strategy_version", "binding_rule"],
+      "properties": {
+        "schema_version": {"const": "parameter_profile_v1"},
+        "strategy_id": {"type": "string"},
+        "strategy_version": {"type": "string"},
+        "binding_rule": {"type": "string"}
+      }
+    },
+    "activation_mode": {"const": "REGRESSION_ONLY", "description": "Stage H.2: только REGRESSION_DEFAULT-режим принятого контракта Stage A; торговая активация невозможна"},
+    "constraints": {"type": "object"},
+    "data_requirements": {"type": "object"},
+    "entry_exit_summary": {
+      "type": "object", "additionalProperties": false,
+      "required": ["mandatory_items", "veto_items", "scoring_groups", "exit_rules"],
+      "properties": {
+        "mandatory_items": {"type": "integer", "minimum": 0},
+        "veto_items": {"type": "integer", "minimum": 0},
+        "scoring_groups": {"type": "integer", "minimum": 0},
+        "exit_rules": {"type": "integer", "minimum": 0}
+      }
+    },
+    "logic_components": {
+      "type": "array", "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["instance_id", "block_id", "role", "purpose", "required_history_hint"],
+        "properties": {
+          "instance_id": {"type": "string"},
+          "block_id": {"type": "string"},
+          "role": {"type": "string"},
+          "purpose": {"type": "string"},
+          "required_history_hint": {"type": "integer"}
+        }
+      }
+    },
+    "supported_engines": {"type": "array", "items": {"type": "string"}, "description": "Пересечение подтверждённых движков по ВСЕМ блокам; в H.2 всегда []"},
+    "engine_support_status": {"enum": ["NOT_PROVEN", "PROVEN_FOR_LISTED_ENGINES"]},
+    "passport_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  }
+}

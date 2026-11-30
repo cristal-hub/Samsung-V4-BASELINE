@@ -1,0 +1,120 @@
+{
+  "blocks": [
+    {
+      "block_id": "adx_regime",
+      "block_version": "1.0.0",
+      "instance_id": "trend_filter",
+      "role": "entry_filter"
+    },
+    {
+      "block_id": "macd",
+      "block_version": "1.0.0",
+      "instance_id": "momentum",
+      "role": "entry_confirmation"
+    },
+    {
+      "block_id": "relative_volume",
+      "block_version": "1.0.0",
+      "instance_id": "vol_filter",
+      "role": "entry_filter"
+    },
+    {
+      "block_id": "initial_stop",
+      "block_version": "1.0.0",
+      "instance_id": "exit_stop",
+      "role": "exit_rule"
+    },
+    {
+      "block_id": "risk_per_trade",
+      "block_version": "1.0.0",
+      "instance_id": "risk_budget",
+      "role": "risk_declaration"
+    }
+  ],
+  "constraints": {
+    "long_only": true,
+    "requires_calendar": false
+  },
+  "content_sha256": "712591caab809262c34c8688ee6cf377aad1023f6eebe5f57ea83d25c7f4dbf7",
+  "data_requirements": {
+    "min_history_candles": 120
+  },
+  "description": "Архитектурный fixture Stage H.2: проверка формата definition, разделения Definition/Profile и identity. НЕ является торговой стратегией и не согласована как торговое решение.",
+  "display_metadata": {
+    "entry_histogram_min": {
+      "advanced_visible": true,
+      "category": "entry_confirmation",
+      "description": "Порог подтверждения импульса для входа",
+      "display_name": "Минимум гистограммы MACD",
+      "display_order": 10,
+      "help_text": "Значение хранится в профиле параметров, не в definition",
+      "simple_visible": true,
+      "unit": "безразмерная"
+    },
+    "momentum.fast_period": {
+      "advanced_visible": true,
+      "category": "momentum",
+      "description": "Быстрая EMA для MACD-линии",
+      "display_name": "MACD быстрый период",
+      "display_order": 30,
+      "help_text": "",
+      "simple_visible": true,
+      "unit": "свечей"
+    },
+    "trend_filter.trend_threshold": {
+      "advanced_visible": true,
+      "category": "trend_filter",
+      "description": "Граница режимов TREND/RANGE с гистерезисом",
+      "display_name": "Порог режима TREND (ADX)",
+      "display_order": 20,
+      "help_text": "Семантика блока adx_regime (см. каталог)",
+      "simple_visible": true,
+      "unit": "0..100"
+    }
+  },
+  "entry_logic": {
+    "mandatory": [
+      {
+        "condition_id": "c_trend_mode",
+        "instance_id": "trend_filter",
+        "operator": "is_true"
+      },
+      {
+        "condition_id": "c_momentum_up",
+        "instance_id": "momentum",
+        "operand_param": "entry_histogram_min",
+        "operator": "gt"
+      }
+    ],
+    "veto": [
+      {
+        "condition_id": "c_momentum_down",
+        "instance_id": "momentum",
+        "operator": "is_false"
+      }
+    ]
+  },
+  "exit_logic": {
+    "rules": [
+      {
+        "instance_id": "exit_stop",
+        "priority": 10,
+        "rule_id": "r_initial_stop"
+      }
+    ]
+  },
+  "family": "trend_following",
+  "name": "User Trend Example",
+  "parameters": [
+    {
+      "description": "Минимум гистограммы MACD для подтверждения входа (значение задаётся ТОЛЬКО в профиле)",
+      "minimum": 0.0,
+      "name": "entry_histogram_min",
+      "param_type": "float",
+      "required": true
+    }
+  ],
+  "schema_version": "strategy_definition_v1",
+  "strategy_id": "user_trend_example",
+  "strategy_version": "1.0.0"
+}

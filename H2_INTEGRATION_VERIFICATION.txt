@@ -1,0 +1,28 @@
+﻿SAMSUNG V4 — H.2 INTEGRATED VERIFIED
+
+Package: Samsung_V4_STAGE_H2_INTEGRATED_VERIFIED
+Python: 3.11.6
+Pytest: 9.2.0
+
+INTEGRATION:
+- Base: H.2
+- Corrections: H.2.1
+- Final strategy_definitions/model.py: H.2.1.1
+
+LOCAL TEST RESULTS:
+- H.2: 159 passed, 1 skipped
+- H.2.1: 58 passed
+- H.2.1.1: 30 passed
+- Total: 247 passed, 1 skipped, 0 failed
+
+SHA256:
+All six integrated correction files were compared against their accepted source packages.
+Result: 6/6 MATCH.
+
+SCOPE:
+This is an integrated verified copy.
+Original H.2, H.2.1 and H.2.1.1 source packages were not modified.
+No strategy thresholds, filters or trading logic were optimized.
+No live orders or real-money operations were performed.
+
+The pytest-asyncio deprecation warning was observed and did not prevent successful test completion.
