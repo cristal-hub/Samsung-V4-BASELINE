@@ -1,0 +1,72 @@
+--- /home/z/my-project/work/h21_ws/Samsung_V4_STAGE_H2/SAMSUNG_V4_STAGE_H2_STRATEGY_PROFILES_AND_REGISTRY/block_registry/model.py	2026-11-30 07:52:45.162382847 +0000
++++ /home/z/my-project/work/h21_deliver/SAMSUNG_V4_STAGE_H2_1_INTEGRITY_CORRECTIONS/corrected_modules/block_registry/model.py	2026-11-30 08:07:06.975263785 +0000
+@@ -1,8 +1,20 @@
+ # block_registry/model.py
+-# SAMSUNG V4 — NEW STRATEGY ENGINE. STAGE H.2.
++# SAMSUNG V4 — NEW STRATEGY ENGINE. STAGE H.2 (+ ИСПРАВЛЕНИЕ H.2.1).
+ # Модель записи реестра блоков: семейства, статусы жизненного цикла,
+ # подтверждения совместимости с движками (engine endorsements).
+ #
++# ИЗМЕНЕНИЕ H.2.1 (DEEP IMMUTABILITY, ТЗ H.2.1 §6):
++#   param_specs хранились как кортеж ПЛОСКИХ копий dict: вложенные
++#   значения (например, перечни enum-значений) оставались изменяемыми и
++#   разделялись с исходным mapping (аудит H.2.1: запись в
++#   param_specs[0]['name'] / ['minimum'] проходила). Теперь param_specs
++#   рекурсивно заморожены (deep_freeze); as_dict() отдаёт ОБЫЧНЫЕ
++#   JSON-структуры (jsonable_copy — tuple не попадает в документ),
++#   material_contract_payload()/catalog_sha256() детерминированы и
++#   НЕ изменились (golden-якоря D4). Остальные поля записи — строки/
++#   bool/int/tuple-списки строк/Enum — уже глубоко неизменяемы и
++#   остаются без изменений (минимальная корректировка).
++#
+ # КРИТИЧЕСКОЕ РАЗДЕЛЕНИЕ (ТЗ H.2 §6):
+ #   «Наличие блока в каталоге не означает, что он уже реализован или
+ #   поддерживается историческим движком». Статусы:
+@@ -28,6 +40,7 @@
+ from typing import Any, Mapping, Tuple
+ 
+ from validators.errors import RegistryError
++from validators.immutability import deep_freeze, jsonable_copy
+ from validators.ids import require_id, require_semver, require_iso_utc
+ from validators.require import (
+     require_str, require_bool, require_int, require_mapping,
+@@ -153,7 +166,12 @@
+     contract_version: str = BLOCK_CONTRACT_VERSION
+ 
+     def as_dict(self) -> dict:
+-        """Каноническая dict-форма (для каталогов и хеширования)."""
++        """Каноническая dict-форма (для каталогов и хеширования).
++
++        H.2.1: param_specs копируются через jsonable_copy — результат
++        состоит из обычных dict/list (внутренние tuple/mappingproxy не
++        попадают в документ), канонический JSON идентичен H.2.
++        """
+         return {
+             "block_id": self.block_id,
+             "block_version": self.block_version,
+@@ -161,7 +179,8 @@
+             "purpose": self.purpose,
+             "inputs": list(self.inputs),
+             "outputs": list(self.outputs),
+-            "param_specs": [dict(spec) for spec in self.param_specs],
++            "param_specs": [jsonable_copy(spec)
++                            for spec in self.param_specs],
+             "required_history_hint": self.required_history_hint,
+             "stateful": self.stateful,
+             "state_requirements": list(self.state_requirements),
+@@ -340,6 +359,15 @@
+             implementation_ref=implementation_ref,
+         )
+ 
++    def __post_init__(self) -> None:
++        # Глубокая (рекурсивная) неизменяемость param_specs (исправление
++        # H.2.1, ТЗ §6): вложенные значения каждой спецификации (в том
++        # числе перечни допустимых значений) замораживаются; запись через
++        # запись.param_specs[i][...] невозможна на любом уровне.
++        object.__setattr__(
++            self, "param_specs",
++            tuple(deep_freeze(dict(spec)) for spec in self.param_specs))
++
+     def material_contract_payload(self) -> dict:
+         """Материальный контракт записи (для promote-проверок).
+ 

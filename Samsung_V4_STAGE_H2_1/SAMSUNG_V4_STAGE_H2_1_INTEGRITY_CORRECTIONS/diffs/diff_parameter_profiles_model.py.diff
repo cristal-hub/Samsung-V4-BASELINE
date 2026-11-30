@@ -1,0 +1,99 @@
+--- /home/z/my-project/work/h21_ws/Samsung_V4_STAGE_H2/SAMSUNG_V4_STAGE_H2_STRATEGY_PROFILES_AND_REGISTRY/parameter_profiles/model.py	2026-11-30 07:52:45.162382847 +0000
++++ /home/z/my-project/work/h21_deliver/SAMSUNG_V4_STAGE_H2_1_INTEGRITY_CORRECTIONS/corrected_modules/parameter_profiles/model.py	2026-11-30 08:06:31.013101184 +0000
+@@ -1,7 +1,16 @@
+ # parameter_profiles/model.py
+-# SAMSUNG V4 — NEW STRATEGY ENGINE. STAGE H.2.
++# SAMSUNG V4 — NEW STRATEGY ENGINE. STAGE H.2 (+ ИСПРАВЛЕНИЕ H.2.1).
+ # Профиль параметров пользователя (Parameter Profile).
+ #
++# ИЗМЕНЕНИЕ H.2.1 (DEEP IMMUTABILITY, ТЗ H.2.1 §6):
++#   Равно как в Definition, защита внешнего словаря была НЕДОСТАТОЧНА:
++#   param_spec_bindings[i].source оставался изменяемым dict (аудит H.2.1:
++#   запись в bindings[0]['source']['kind'] проходила). Теперь params и
++#   каждая привязка рекурсивно заморожены (deep_freeze: mappingproxy/
++#   tuple на каждом уровне); as_dict()/identity_payload() отдают
++#   независимые ОБЫЧНЫЕ JSON-копии (jsonable_copy). profile_hash и
++#   config_hash НЕ изменились (golden-якоря D4).
++#
+ # ГЛАВНЫЙ ПРИНЦИП (ТЗ H.2 §0/§5): один Definition -> НЕСКОЛЬКО
+ # независимых профилей. Профиль НЕ изменяет definition; изменение
+ # параметра создаёт ДРУГУЮ идентичность конфигурации (config_hash
+@@ -18,12 +27,12 @@
+ 
+ from __future__ import annotations
+ 
+-import types
+ from dataclasses import dataclass
+ from typing import Any, Mapping, Tuple
+ 
+ from validators.canonical import validate_json_value
+ from validators.errors import ProfileError
++from validators.immutability import deep_freeze, jsonable_copy
+ from validators.ids import (
+     require_id,
+     require_iso_utc,
+@@ -66,16 +75,18 @@
+     notes: "str | None" = None
+ 
+     def as_dict(self) -> dict:
+-        import copy
++        """Независимая JSON-совместимая копия профиля (обычные dict/list;
++        H.2.1: jsonable_copy — внутренние представления не попадают в
++        документ, изменение копии не влияет на профиль)."""
+         document: "dict[str, Any]" = {
+             "schema_version": self.schema_version,
+             "profile_id": self.profile_id,
+             "profile_version": self.profile_version,
+             "strategy_id": self.strategy_id,
+             "strategy_version": self.strategy_version,
+-            "param_spec_bindings": copy.deepcopy(
+-                [dict(binding) for binding in self.param_spec_bindings]),
+-            "params": copy.deepcopy(dict(self.params)),
++            "param_spec_bindings": [
++                jsonable_copy(binding) for binding in self.param_spec_bindings],
++            "params": jsonable_copy(self.params),
+             "created_at_utc": self.created_at_utc,
+         }
+         if self.notes is not None:
+@@ -87,17 +98,17 @@
+ 
+         Изменение ЛЮБОГО из этих полей -> другой profile_hash (ТЗ §5:
+         «Изменение параметра создаёт другую идентичность конфигурации»).
++        H.2.1: jsonable_copy — канонический JSON не изменился.
+         """
+-        import copy
+         return {
+             "schema_version": self.schema_version,
+             "profile_id": self.profile_id,
+             "profile_version": self.profile_version,
+             "strategy_id": self.strategy_id,
+             "strategy_version": self.strategy_version,
+-            "param_spec_bindings": copy.deepcopy(
+-                [dict(binding) for binding in self.param_spec_bindings]),
+-            "params": copy.deepcopy(dict(self.params)),
++            "param_spec_bindings": [
++                jsonable_copy(binding) for binding in self.param_spec_bindings],
++            "params": jsonable_copy(self.params),
+         }
+ 
+     @classmethod
+@@ -221,12 +232,13 @@
+         )
+ 
+     def __post_init__(self) -> None:
+-        # Глубокая неизменяемость: params хранится как отображение без
+-        # операций записи (значения — плоские JSON-скаляры); bindings —
+-        # кортеж неизменяемых представлений. Внешняя мутация невозможна.
+-        object.__setattr__(self, "params",
+-                           types.MappingProxyType(dict(self.params)))
++        # Глубокая (рекурсивная) неизменяемость (исправление H.2.1, ТЗ §6):
++        # params и каждая привязка замораживаются на ВСЕХ уровнях
++        # вложенности (mappingproxy/tuple), а не только внешний словарь.
++        # Контейнеры пересоздаются — внешние ссылки не разделяются с
++        # профилем; не-JSON значения и циклы отклоняются (fail-closed).
++        object.__setattr__(self, "params", deep_freeze(self.params))
+         object.__setattr__(
+             self, "param_spec_bindings",
+-            tuple(types.MappingProxyType(dict(binding))
++            tuple(deep_freeze(dict(binding))
+                   for binding in self.param_spec_bindings))

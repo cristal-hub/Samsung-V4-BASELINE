@@ -1,0 +1,60 @@
+--- /home/z/my-project/work/h21_ws/Samsung_V4_STAGE_H2/SAMSUNG_V4_STAGE_H2_STRATEGY_PROFILES_AND_REGISTRY/active_selection/model.py	2026-11-30 07:52:45.163382851 +0000
++++ /home/z/my-project/work/h21_deliver/SAMSUNG_V4_STAGE_H2_1_INTEGRITY_CORRECTIONS/corrected_modules/active_selection/model.py	2026-11-30 08:07:23.048336458 +0000
+@@ -1,7 +1,15 @@
+ # active_selection/model.py
+-# SAMSUNG V4 — NEW STRATEGY ENGINE. STAGE H.2.
++# SAMSUNG V4 — NEW STRATEGY ENGINE. STAGE H.2 (+ ИСПРАВЛЕНИЕ H.2.1).
+ # Запись назначения активного профиля (Active Selection, MANUAL).
+ #
++# ИЗМЕНЕНИЕ H.2.1 (DEEP IMMUTABILITY, ТЗ H.2.1 §6):
++#   Поле scope вообще не защищалось (никакого __post_init__): запись
++#   record.scope['figi'] / scope.update(...) изменяли запись НА МЕСТЕ
++#   (аудит H.2.1, пробы D1/D2) — при иммутабельном журнале это ломало
++#   целостность истории переключений. Теперь scope рекурсивно заморожен
++#   (deep_freeze); as_dict() отдаёт независимую ОБЫЧНУЮ JSON-копию
++#   (jsonable_copy). Формат записи и её поля НЕ изменились.
++#
+ # ТЗ H.2 §8: реализуется ТОЛЬКО режим MANUAL. ADAPTIVE, автоматическое
+ # переключение, Market Context Engine, Instrument Analyzer, Market
+ # Scanner, Portfolio Manager — СОЗНАТЕЛЬНО НЕ РЕАЛИЗОВАНЫ (последующие
+@@ -22,6 +30,7 @@
+ 
+ from validators.canonical import validate_json_value
+ from validators.errors import SelectionError
++from validators.immutability import deep_freeze, jsonable_copy
+ from validators.ids import require_id, require_iso_utc, require_semver
+ from validators.require import (
+     check_unknown_keys,
+@@ -89,7 +98,8 @@
+     activated_by: str                 # "manual"
+ 
+     def as_dict(self) -> dict:
+-        import copy
++        """Независимая JSON-совместимая копия записи (обычные dict/list;
++        H.2.1: jsonable_copy — изменение копии не влияет на запись)."""
+         return {
+             "schema_version": SELECTION_SCHEMA_VERSION,
+             "selection_id": self.selection_id,
+@@ -98,7 +108,7 @@
+             "strategy_version": self.strategy_version,
+             "profile_id": self.profile_id,
+             "profile_version": self.profile_version,
+-            "scope": copy.deepcopy(dict(self.scope)),
++            "scope": jsonable_copy(self.scope),
+             "profile_hash": self.profile_hash,
+             "profile_content_sha256": self.profile_content_sha256,
+             "config_hash": self.config_hash,
+@@ -106,6 +116,13 @@
+             "activated_by": self.activated_by,
+         }
+ 
++    def __post_init__(self) -> None:
++        # Глубокая (рекурсивная) неизменяемость scope (исправление H.2.1,
++        # ТЗ §6): раньше поле вообще не защищалось — запись из внешнего
++        # mapping разделялась с записью журнала. Теперь scope заморожен
++        # на всех уровнях (mappingproxy/tuple); запись невозможна.
++        object.__setattr__(self, "scope", deep_freeze(self.scope))
++
+     @classmethod
+     def from_mapping(cls, mapping: Mapping[str, Any]) -> "SelectionRecord":
+         """Строгая сборка записи (fail-closed)."""

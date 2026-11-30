@@ -1,0 +1,44 @@
+# ==============================================================================
+# SAMSUNG V4 — STAGE H.2.1 — SHA256 MANIFEST
+# Дата формирования: 2026-11-30 (UTC)
+# Корень: SAMSUNG_V4_STAGE_H2_1_INTEGRITY_CORRECTIONS/
+# Файлов в манифесте: 25
+# ------------------------------------------------------------------------------
+# СПОСОБ ПРОВЕРКИ (ТЗ H.2.1 §8.2):
+#   * сам манифест (SHA256_MANIFEST.txt) ИСКЛЮЧЕН из списка — его хеш
+#     нельзя включить в самого себя; отдельный контроль целостности
+#     манифеста выполняется владельцем после загрузки:
+#         sha256sum SHA256_MANIFEST.txt
+#   * проверка всех файлов (из корня папки H.2.1):
+#         sha256sum --check SHA256_MANIFEST.txt
+#     (строки с '#' — комментарии, утилита sha256sum их пропускает
+#     без предупреждений; проверено на GNU coreutils)
+#   * каждая запись: "<sha256-256 hex>  <относительный путь>"
+#     (формат утилиты sha256sum; пути в POSIX-форме, сортировка по
+#     каталогам и именам — лексикографическая).
+# ==============================================================================
+6f0ef79bee5d006d91a83925ac111f1f23d94b84a2ae5979ae9f89bf0a7af9ee  BLOCKERS_AND_LIMITATIONS.md
+03afcf210a122fd203e455cac710b5259568f2d49df39f2fb17a19b25f7d4844  DEEP_IMMUTABILITY_AUDIT.md
+b1b69b5c598620af8da11f09dd4f3fc1792b221f9e026cb0cd36ef12e20f1f9d  H2_REGRESSION_REPORT.md
+8108eef028d0a095313531876d3ee4fe8b82a2dad7503e842c02f384f4ba6506  IMPLEMENTATION_REPORT.md
+91897cdad1cb76e3f65d593d3b76f40f692e7aa852f4464609de6fda17f991ca  INTEGRATION_INSTRUCTIONS.md
+956baec0e54be0009fd223644e56ad8cb447c1dd3e8e302ccbe9a1b60bd34cce  NO_CHANGES_PROOF.txt
+7a1c33385236b14b2291cd49abc3272db12b3061a1a6f48f93696b751e4c602e  PYTHON_COMPATIBILITY_REPORT.md
+f3d3e9bc8f411c84ab7003624399c5fadd9691fe19b34c046427c32a808ccc76  README_STAGE_H2_1.md
+d67f49a4efa361e5e2579af4729f618563629f7b54a7943ff37553e134fd391f  corrected_modules/active_selection/model.py
+25daf638a0e5b3339ccb588ecd15f2ad24c660420b31f553f842e598384017f5  corrected_modules/block_registry/model.py
+d89f4dac1a711b96410a8868a524a2a08264509c85a31efeabfedf0b281ca487  corrected_modules/parameter_profiles/model.py
+09b1fc0af8adfc73308d5de504bffef1bfe12b6611b6f8f352d7abbd1b43be33  corrected_modules/strategy_definitions/model.py
+527af8e38f613664f4d450880e2e8092486759199494224b24e895bd04bd94f6  corrected_modules/strategy_passports/builder.py
+35e7a28e627906fbeb81bfeba705f6272961ed0484c4df3ea0ae2f9a5cd38e0b  corrected_modules/validators/immutability.py
+3f42dbbbc76269a69a11d0c7316f4231cf3ae3e1c43196a3bf375da3c9330b91  diffs/diff_active_selection_model.py.diff
+2cf3a0c64d22fc3bcb53a4f4721a72bd8485cda4cedd56f785352bc4e56f4a59  diffs/diff_block_registry_model.py.diff
+a1f857645c208a48d8fce71f4b4317340d52657aadd12de47c4c68d2a21d86b2  diffs/diff_parameter_profiles_model.py.diff
+448c9f90ea2de361720b26f01edc478c6d7e7026409e4696b05ef65e846c3789  diffs/diff_strategy_definitions_model.py.diff
+b6fa5e18176fef588f84e2fe79d34faef2fe70dabc1744059096cd7fdb60c71c  diffs/diff_strategy_passports_builder.py.diff
+4d08919883af29e8707bd2d02e24f9b78db6afa65a4c33e0aff6e367e4e22af8  tests/conftest.py
+cefa380dc618f50386bdc4922bd6e02fa447a3b79d5d69e32bc6a795e2b6d82a  tests/h21_golden.py
+fa735515107b7f0d4f807e563b28e9067951562ddc2d6d0dbad2fab17ba14373  tests/test_h21_d1_definition.py
+084d8448e4bebe94a5f32543f267c309f64f479d44a7e129932357085856a254  tests/test_h21_d2_passport.py
+a8a5a43a1fc2bab8c52606f597d3b77f79b6d517198a2cba8ec2f2caa17359e6  tests/test_h21_d3_other_objects.py
+33de37650b8a460c6c76d61d72111d81aa4f7577c63454b7b2fb828c0b82d6dc  tests/test_h21_d4_determinism.py

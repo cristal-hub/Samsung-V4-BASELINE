@@ -1,0 +1,79 @@
+--- /home/z/my-project/work/h21_ws/Samsung_V4_STAGE_H2/SAMSUNG_V4_STAGE_H2_STRATEGY_PROFILES_AND_REGISTRY/strategy_passports/builder.py	2026-11-30 07:52:45.162382847 +0000
++++ /home/z/my-project/work/h21_deliver/SAMSUNG_V4_STAGE_H2_1_INTEGRITY_CORRECTIONS/corrected_modules/strategy_passports/builder.py	2026-11-30 08:06:04.977983461 +0000
+@@ -1,7 +1,21 @@
+ # strategy_passports/builder.py
+-# SAMSUNG V4 — NEW STRATEGY ENGINE. STAGE H.2.
++# SAMSUNG V4 — NEW STRATEGY ENGINE. STAGE H.2 (+ ИСПРАВЛЕНИЕ H.2.1).
+ # Strategy Passport — машинно-читаемый паспорт стратегии (ТЗ H.2 §7).
+ #
++# ИЗМЕНЕНИЕ H.2.1 (DEEP IMMUTABILITY, ТЗ H.2.1 §5):
++#   Ранее @dataclass(frozen=True) защищал только САМО поле payload: nested
++#   dict/list (blocks, param_specs, compatible_profiles, entry_exit_summary,
++#   logic_components, constraints, data_requirements, required_params,
++#   optional_params, supported_engines) оставались изменяемыми — паспорт
++#   можно было испортить на месте, при этом свойство passport_sha256
++#   продолжало возвращать СТАРЫЙ hash (аудит H.2.1, пробы B1–B5). Теперь
++#   payload рекурсивно заморожен (validators.immutability.deep_freeze) в
++#   __post_init__ — запись в ЛЮБОЙ уровень вложенности невозможна, stale-
++#   hash-сценарий закрыт на уровне объекта; as_dict() возвращает
++#   независимую ОБЫЧНУЮ JSON-совместимую копию (jsonable_copy).
++#   verify_passport()/verify_passport_sha256_integrity() работают без
++#   изменений; формат и passport_sha256 НЕ изменились (golden-якоря D4).
++#
+ # ГАРАНТИИ:
+ #   * Паспорт формируется ДЕТЕРМИНИРОВАННО: одинаковые (definition,
+ #     реестр) -> побитово одинаковый канонический паспорт и одинаковый
+@@ -18,12 +32,12 @@
+ 
+ from __future__ import annotations
+ 
+-import copy
+ from dataclasses import dataclass
+ from typing import Any, Mapping
+ 
+ from validators.canonical import canonical_sha256
+ from validators.errors import PassportError
++from validators.immutability import deep_freeze, jsonable_copy
+ 
+ from block_registry.model import BlockStatus
+ from block_registry.registry import BlockRegistry
+@@ -48,11 +62,26 @@
+ 
+ @dataclass(frozen=True)
+ class StrategyPassport:
+-    """Иммутабельный Strategy Passport (strategy_passport_v1)."""
++    """Иммутабельный Strategy Passport (strategy_passport_v1).
++
++    H.2.1: payload хранится рекурсивно замороженным (mappingproxy/tuple
++    на каждом уровне); любая попытка записи — TypeError/AttributeError.
++    self-hash (passport_sha256) поэтому не может разойтись с содержимым
++    объекта: изменить содержимое без пересоздания объекта невозможно.
++    """
+     payload: Mapping[str, Any]
+ 
++    def __post_init__(self) -> None:
++        # Рекурсивная заморозка payload (ТЗ H.2.1 §5). Применяется на
++        # ЛЮБОМ пути создания: build_passport(), from_mapping(), прямой
++        # конструктор. Контейнеры пересоздаются — ссылки звонившего не
++        # разделяются с паспортом; не-JSON значения и циклы отклоняются
++        # (fail-closed, ImmutabilityError).
++        object.__setattr__(self, "payload", deep_freeze(self.payload))
++
+     def as_dict(self) -> dict:
+-        return copy.deepcopy(dict(self.payload))
++        """Независимая JSON-совместимая копия payload (обычные dict/list)."""
++        return jsonable_copy(self.payload)
+ 
+     @property
+     def passport_sha256(self) -> str:
+@@ -154,8 +183,8 @@
+                              "поддерживает несколько независимых профилей"),
+         },
+         "activation_mode": "REGRESSION_ONLY",
+-        "constraints": copy.deepcopy(dict(document.constraints or {})),
+-        "data_requirements": copy.deepcopy(
++        "constraints": jsonable_copy(dict(document.constraints or {})),
++        "data_requirements": jsonable_copy(
+             dict(document.data_requirements or {})),
+         "entry_exit_summary": document.entry_exit_summary(),
+         "logic_components": logic_components,

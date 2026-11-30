@@ -1,0 +1,115 @@
+--- /home/z/my-project/work/h21_ws/Samsung_V4_STAGE_H2/SAMSUNG_V4_STAGE_H2_STRATEGY_PROFILES_AND_REGISTRY/strategy_definitions/model.py	2026-11-30 07:52:45.162382847 +0000
++++ /home/z/my-project/work/h21_deliver/SAMSUNG_V4_STAGE_H2_1_INTEGRITY_CORRECTIONS/corrected_modules/strategy_definitions/model.py	2026-11-30 08:05:45.477895294 +0000
+@@ -1,7 +1,20 @@
+ # strategy_definitions/model.py
+-# SAMSUNG V4 — NEW STRATEGY ENGINE. STAGE H.2.
++# SAMSUNG V4 — NEW STRATEGY ENGINE. STAGE H.2 (+ ИСПРАВЛЕНИЕ H.2.1).
+ # Машиночитаемое определение пользовательской стратегии (Definition).
+ #
++# ИЗМЕНЕНИЕ H.2.1 (DEEP IMMUTABILITY, ТЗ H.2.1 §4):
++#   Ранее __post_init__ защищал ТОЛЬКО внешний словарь каждого поля
++#   (types.MappingProxyType(dict(value))): вложенные dict/list оставались
++#   изменяемыми (аудит H.2.1: запись в entry_logic.mandatory[0],
++#   append в mandatory, запись в exit_logic.rules[0] проходили). Теперь
++#   ВСЕ внутренние структуры рекурсивно заморожены через
++#   validators.immutability.deep_freeze (MappingProxyType/tuple на каждом
++#   уровне), а as_dict()/material_payload() возвращают независимые
++#   ОБЫЧНЫЕ JSON-совместимые копии через jsonable_copy — внутренние
++#   представления (mappingproxy/tuple) в сериализованный документ не
++#   попадают. Формат сериализации и definition_sha256 НЕ изменились
++#   (якорные константы golden-хешей проверены тестами D4).
++#
+ # РАЗДЕЛЕНИЕ СУЩНОСТЕЙ (главный принцип ТЗ H.2 §0):
+ #   Strategy Definition ≠ Parameter Profile ≠ Strategy Runtime.
+ #   * Definition описывает СТРУКТУРУ стратегии: блоки, связи, логику,
+@@ -19,12 +32,12 @@
+ from __future__ import annotations
+ 
+ import enum
+-import types
+ from dataclasses import dataclass, field
+ from typing import Any, Mapping, Optional, Tuple
+ 
+ from validators.canonical import validate_json_value
+ from validators.errors import DefinitionError
++from validators.immutability import deep_freeze, jsonable_copy
+ from validators.ids import (
+     require_id,
+     require_semver,
+@@ -147,8 +160,15 @@
+     # --- сериализация -------------------------------------------------------
+ 
+     def as_dict(self) -> dict:
+-        """Полный документ (глубокая копия, JSON-совместимая)."""
+-        import copy
++        """Полный документ (НЕЗАВИСИМАЯ глубокая копия, JSON-совместимая).
++
++        H.2.1: jsonable_copy гарантирует, что (а) результат состоит ТОЛЬКО
++        из обычных dict/list/скаляров (внутренние mappingproxy/tuple не
++        попадают в документ); (б) каждый вызов возвращает новые контейнеры
++        — изменение результата не влияет на Definition. Канонический JSON
++        результата идентичен H.2 (кортеж -> массив JSON, сортировка ключей
++        неизменна), поэтому definition_sha256 стабилен.
++        """
+         document: "dict[str, Any]" = {
+             "schema_version": self.schema_version,
+             "strategy_id": self.strategy_id,
+@@ -159,20 +179,20 @@
+             "blocks": [block.as_dict() for block in self.blocks],
+         }
+         if self.parameters:
+-            document["parameters"] = copy.deepcopy(
+-                [dict(spec) for spec in self.parameters])
++            document["parameters"] = [
++                jsonable_copy(spec) for spec in self.parameters]
+         if self.entry_logic is not None:
+-            document["entry_logic"] = copy.deepcopy(dict(self.entry_logic))
++            document["entry_logic"] = jsonable_copy(self.entry_logic)
+         if self.exit_logic is not None:
+-            document["exit_logic"] = copy.deepcopy(dict(self.exit_logic))
++            document["exit_logic"] = jsonable_copy(self.exit_logic)
+         if self.constraints is not None:
+-            document["constraints"] = copy.deepcopy(dict(self.constraints))
++            document["constraints"] = jsonable_copy(self.constraints)
+         if self.data_requirements is not None:
+-            document["data_requirements"] = copy.deepcopy(
+-                dict(self.data_requirements))
++            document["data_requirements"] = jsonable_copy(
++                self.data_requirements)
+         if self.display_metadata is not None:
+-            document[DISPLAY_METADATA_KEY] = copy.deepcopy(
+-                dict(self.display_metadata))
++            document[DISPLAY_METADATA_KEY] = jsonable_copy(
++                self.display_metadata)
+         return document
+ 
+     def material_payload(self) -> dict:
+@@ -340,19 +360,21 @@
+         )
+ 
+     def __post_init__(self) -> None:
+-        # Глубокая неизменяемость внутренних dict-полей: внешние ссылки
+-        # получают отображения без операций записи; as_dict() отдаёт
+-        # глубокие копии.
++        # Глубокая (рекурсивная) неизменяемость ВСЕХ внутренних структур
++        # (исправление H.2.1, ТЗ §4): dict -> mappingproxy, list -> tuple
++        # на КАЖДОМ уровне вложенности. Раньше защищался только внешний
++        # словарь поля — вложенные структуры оставались изменяемыми.
++        # deep_freeze пересоздаёт контейнеры: внешние ссылки, переданные
++        # в from_mapping/конструктор, не разделяются с документом; любые
++        # не-JSON значения и циклы отклоняются (fail-closed).
+         object.__setattr__(
+             self, "parameters",
+-            tuple(types.MappingProxyType(dict(spec))
+-                  for spec in self.parameters))
++            tuple(deep_freeze(dict(spec)) for spec in self.parameters))
+         for field_name in ("entry_logic", "exit_logic", "constraints",
+                            "data_requirements", "display_metadata"):
+             value = getattr(self, field_name)
+             if value is not None:
+-                object.__setattr__(
+-                    self, field_name, types.MappingProxyType(dict(value)))
++                object.__setattr__(self, field_name, deep_freeze(value))
+ 
+ 
+ # --- внутренние структурные валидаторы --------------------------------------
