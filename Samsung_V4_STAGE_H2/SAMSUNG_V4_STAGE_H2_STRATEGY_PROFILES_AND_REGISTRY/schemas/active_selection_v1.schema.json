@@ -1,0 +1,41 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://samsung-v4.local/stage_h2/active_selection_v1.schema.json",
+  "title": "Samsung V4 Active Selection v1 (Stage H.2)",
+  "description": "Информативная JSON Schema записи назначения активного профиля. В Stage H.2 реализован ТОЛЬКО selection_mode=MANUAL. Записи иммутабельны и хранятся append-only; отсутствующее назначение — NoActiveSelectionError, случайный профиль не выбирается.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "selection_id", "selection_mode", "strategy_id", "strategy_version", "profile_id", "profile_version", "scope", "profile_hash", "profile_content_sha256", "config_hash", "activated_at_utc", "activated_by"],
+  "properties": {
+    "schema_version": {"const": "active_selection_v1"},
+    "selection_id": {"type": "string", "pattern": "^SEL-[0-9]{1,12}$"},
+    "selection_mode": {"const": "MANUAL", "description": "ADAPTIVE и автоматическое переключение — последующие этапы; контракт поля уже совместим"},
+    "strategy_id": {"type": "string", "pattern": "^[a-z][a-z0-9_]{2,63}$"},
+    "strategy_version": {"type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"},
+    "profile_id": {"type": "string", "pattern": "^[a-z][a-z0-9_]{2,63}$"},
+    "profile_version": {"type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"},
+    "scope": {
+      "oneOf": [
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["scope_type"],
+          "properties": {"scope_type": {"const": "GLOBAL"}}
+        },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["scope_type", "figi", "ticker"],
+          "properties": {
+            "scope_type": {"const": "INSTRUMENT"},
+            "figi": {"type": "string", "minLength": 1, "maxLength": 64},
+            "ticker": {"type": "string", "minLength": 1, "maxLength": 64}
+          }
+        }
+      ]
+    },
+    "profile_hash": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "profile_hash из parameter_profile_v1"},
+    "profile_content_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "content_sha256 документа профиля (целостность активируемого артефакта)"},
+    "config_hash": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "config_hash Stage A (compute_config_hash по нормализованным параметрам), вычислен в момент активации"},
+    "activated_at_utc": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?Z$", "description": "МЕТАДАННЫЕ; в identity не входит"},
+    "activated_by": {"type": "string", "minLength": 1, "maxLength": 64}
+  }
+}

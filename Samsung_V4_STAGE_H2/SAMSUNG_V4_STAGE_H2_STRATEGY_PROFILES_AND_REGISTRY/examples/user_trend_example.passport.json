@@ -1,0 +1,241 @@
+{
+  "activation_mode": "REGRESSION_ONLY",
+  "block_catalog_sha256": "39bc800aed4013db39517ca56e04cdd2cd204963c762b5d5233f9065308a6fdc",
+  "block_catalog_version": [
+    "block_catalog_initial_v1"
+  ],
+  "blocks": [
+    {
+      "block_id": "initial_stop",
+      "block_version": "1.0.0",
+      "family": "position_management_exit",
+      "instance_id": "exit_stop",
+      "role": "exit_rule",
+      "stateful": false,
+      "status": "SPECIFIED"
+    },
+    {
+      "block_id": "macd",
+      "block_version": "1.0.0",
+      "family": "momentum",
+      "instance_id": "momentum",
+      "role": "entry_confirmation",
+      "stateful": false,
+      "status": "SPECIFIED"
+    },
+    {
+      "block_id": "risk_per_trade",
+      "block_version": "1.0.0",
+      "family": "risk_declaration",
+      "instance_id": "risk_budget",
+      "role": "risk_declaration",
+      "stateful": false,
+      "status": "SPECIFIED"
+    },
+    {
+      "block_id": "adx_regime",
+      "block_version": "1.0.0",
+      "family": "trend",
+      "instance_id": "trend_filter",
+      "role": "entry_filter",
+      "stateful": true,
+      "status": "SPECIFIED"
+    },
+    {
+      "block_id": "relative_volume",
+      "block_version": "1.0.0",
+      "family": "volume",
+      "instance_id": "vol_filter",
+      "role": "entry_filter",
+      "stateful": false,
+      "status": "SPECIFIED"
+    }
+  ],
+  "compatible_profiles": {
+    "binding_rule": "profile.strategy_id и profile.strategy_version обязаны совпадать с паспортом; один definition поддерживает несколько независимых профилей",
+    "schema_version": "parameter_profile_v1",
+    "strategy_id": "user_trend_example",
+    "strategy_version": "1.0.0"
+  },
+  "constraints": {
+    "long_only": true,
+    "requires_calendar": false
+  },
+  "data_requirements": {
+    "min_history_candles": 120
+  },
+  "definition_sha256": "8c6a4528eeb4c28a39217b31aaaa19de8caca5c8f6f79e2ce19604a39a24c420",
+  "engine_support_status": "NOT_PROVEN",
+  "entry_exit_summary": {
+    "exit_rules": 1,
+    "mandatory_items": 2,
+    "scoring_groups": 0,
+    "veto_items": 1
+  },
+  "family": "trend_following",
+  "logic_components": [
+    {
+      "block_id": "initial_stop",
+      "instance_id": "exit_stop",
+      "purpose": "Первоначальный защитный стоп как доля цены входа. Совместимость: stop_loss_fraction EngineConfig (Stage E, фиксированная доля).",
+      "required_history_hint": 0,
+      "role": "exit_rule"
+    },
+    {
+      "block_id": "macd",
+      "instance_id": "momentum",
+      "purpose": "MACD-линия и гистограмма.",
+      "required_history_hint": 2,
+      "role": "entry_confirmation"
+    },
+    {
+      "block_id": "risk_per_trade",
+      "instance_id": "risk_budget",
+      "purpose": "ДЕКЛАРАЦИЯ риска на сделку. Семантика: требование стратегии, принимаемое/отклоняемое Portfolio & Risk Manager (стратегия не получает механизма самостоятельного сайзинга — принцип 4/5 SAFETY). Совместимость: risk_per_trade_fraction Stage D.",
+      "required_history_hint": 0,
+      "role": "risk_declaration"
+    },
+    {
+      "block_id": "adx_regime",
+      "instance_id": "trend_filter",
+      "purpose": "Режим TREND/RANGE по ADX с гистерезисом подтверждения. Состояние обязательно (прецедент Stage B); семантика отличается от legacy fresh-manager (блокер B7 H.1) — таблица расхождений обязательна при реализации.",
+      "required_history_hint": 2,
+      "role": "entry_filter"
+    },
+    {
+      "block_id": "relative_volume",
+      "instance_id": "vol_filter",
+      "purpose": "Объём к среднему окна.",
+      "required_history_hint": 1,
+      "role": "entry_filter"
+    }
+  ],
+  "optional_params": [],
+  "param_specs": [
+    {
+      "description": "Минимум гистограммы MACD для подтверждения входа (значение задаётся ТОЛЬКО в профиле)",
+      "minimum": 0.0,
+      "name": "entry_histogram_min",
+      "param_type": "float",
+      "required": true
+    },
+    {
+      "default": null,
+      "description": "Доля цены входа; интервал (0; 1] — семантика Stage D/E",
+      "exclusive_maximum": false,
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "name": "exit_stop.stop_fraction",
+      "param_type": "float",
+      "required": true
+    },
+    {
+      "default": null,
+      "description": "Быстрый период EMA, свечей",
+      "exclusive_maximum": false,
+      "maximum": null,
+      "minimum": 1,
+      "name": "momentum.fast_period",
+      "param_type": "int",
+      "required": true
+    },
+    {
+      "default": null,
+      "description": "Период сигнальной EMA, свечей",
+      "exclusive_maximum": false,
+      "maximum": null,
+      "minimum": 1,
+      "name": "momentum.signal_period",
+      "param_type": "int",
+      "required": true
+    },
+    {
+      "default": null,
+      "description": "Медленный период EMA, свечей",
+      "exclusive_maximum": false,
+      "maximum": null,
+      "minimum": 1,
+      "name": "momentum.slow_period",
+      "param_type": "int",
+      "required": true
+    },
+    {
+      "default": null,
+      "description": "Доля капитала на сделку; (0; 1] — семантика Stage D",
+      "exclusive_maximum": false,
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "name": "risk_budget.risk_fraction",
+      "param_type": "float",
+      "required": true
+    },
+    {
+      "default": null,
+      "description": "Период ADX, свечей",
+      "exclusive_maximum": false,
+      "maximum": null,
+      "minimum": 1,
+      "name": "trend_filter.adx_period",
+      "param_type": "int",
+      "required": true
+    },
+    {
+      "default": null,
+      "description": "Свечей подтверждения смены режима",
+      "exclusive_maximum": false,
+      "maximum": null,
+      "minimum": 1,
+      "name": "trend_filter.hysteresis_candles",
+      "param_type": "int",
+      "required": true
+    },
+    {
+      "default": null,
+      "description": "Порог режима TREND, 0..100",
+      "exclusive_maximum": false,
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "name": "trend_filter.trend_threshold",
+      "param_type": "float",
+      "required": true
+    },
+    {
+      "default": null,
+      "description": "Множитель всплеска; >=0; 0.0 отключает проверку (прецедент schema.py)",
+      "exclusive_maximum": false,
+      "maximum": null,
+      "minimum": 0.0,
+      "name": "vol_filter.spike_factor",
+      "param_type": "float",
+      "required": true
+    },
+    {
+      "default": null,
+      "description": "Окно усреднения объёма, свечей",
+      "exclusive_maximum": false,
+      "maximum": null,
+      "minimum": 1,
+      "name": "vol_filter.window",
+      "param_type": "int",
+      "required": true
+    }
+  ],
+  "passport_sha256": "b7cf8587a255e7d8ccf2d9cf499a8de5d303a829645093ad880590e752798d93",
+  "required_params": [
+    "entry_histogram_min",
+    "exit_stop.stop_fraction",
+    "momentum.fast_period",
+    "momentum.signal_period",
+    "momentum.slow_period",
+    "risk_budget.risk_fraction",
+    "trend_filter.adx_period",
+    "trend_filter.hysteresis_candles",
+    "trend_filter.trend_threshold",
+    "vol_filter.spike_factor",
+    "vol_filter.window"
+  ],
+  "schema_version": "strategy_passport_v1",
+  "strategy_id": "user_trend_example",
+  "strategy_version": "1.0.0",
+  "supported_engines": []
+}
