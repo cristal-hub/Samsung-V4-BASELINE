@@ -1,9 +1,18 @@
-# SAMSUNG V4 — STAGE H.3 — RUNTIME API SPECIFICATION
+# SAMSUNG V4 — STAGE H.3 (точечные корректировки H.3.1) — RUNTIME API SPECIFICATION
 # Публичный интерфейс Strategy Runtime (фактический код поставки)
 
 Все подписи приведены по исходникам `strategy_runtime/`. Ничего из
 перечисленного не выполняет сетевых, файловых (кроме SnapshotStore с
 явным каталогом) или брокерских операций.
+
+> [H.3.1] Изменения контракта против исходного H.3 commit `bd6cd3b`:
+> RuntimeEvent получил обязательные поля execution_run_id и
+> stream_epoch; EventProcessingResult — поле stream_epoch; добавлена
+> ошибка ExecutionRunMismatch; restore_snapshot получил строгую
+> политику по lifecycle_status snapshot (цель — только INITIALIZED);
+> версии форматов состояния/snapshot подняты до v2 (добавлено
+> обязательное поле event_stream_epoch); make_event требует
+> execution_run_id и stream_epoch.
 
 ## 1. Иерархия ошибок (strategy_runtime/errors.py)
 
@@ -14,21 +23,26 @@
 | Ошибка | Когда возникает |
 |---|---|
 | `InvalidRuntimeIdentity` | невалидные/конфликтующие идентификаторы; повтор runtime_instance_id; дубликат ключа (run, instrument, definition_hash, profile_hash); неверные типы артефактов |
-| `InvalidLifecycleTransition` | любой переход/операция вне таблицы LIFECYCLE_TRANSITIONS; process_event вне ACTIVE; restore в недопустимом статусе; terminate ACTIVE/PAUSED; пустой reason у fail() |
-| `InvalidEvent` | событие не соответствует контракту: тип, поля, payload-схема, OHLC-геометрия, NaN, bool-подмена числа |
-| `DuplicateEvent` | event_id уже обработан экземпляром |
-| `OutOfOrderEvent` | sequence_number ≠ ожидаемый (пропуск/назад) или event_time меньше предыдущего |
+| `InvalidLifecycleTransition` | любой переход/операция вне таблицы LIFECYCLE_TRANSITIONS; process_event вне ACTIVE; restore в недопустимом статусе цели или из snapshot недопустимого статуса-источника ([H.3.1] политика §3.5 STATE_AND_LIFECYCLE_SPECIFICATION); terminate ACTIVE/PAUSED; пустой reason у fail() |
+| `InvalidEvent` | событие не соответствует контракту: тип, поля (включая [H.3.1] execution_run_id/stream_epoch), payload-схема, OHLC-геометрия, NaN, bool-подмена числа |
+| `DuplicateEvent` | event_id уже обработан экземпляром (в текущем потоке) |
+| `OutOfOrderEvent` | sequence_number ≠ ожидаемый (пропуск/назад) или event_time меньше предыдущего; [H.3.1] stream_epoch события ≠ текущий поток состояния (устаревший/опережающий поток) |
 | `InstrumentMismatch` | событие чужого инструмента |
+| `ExecutionRunMismatch` | [H.3.1] событие чужого execution run (не принимается экземпляром другого прогона даже при совпадающем instrument_id) |
 | `UnsupportedBlock` | блок/версия без исполнительной реализации; попытка реализации для SPECIFIED ONLY; реализация без спецификации |
 | `BlockExecutionError` | ошибка/неконтрактный результат исполнителя; транзакционный отказ без изменения состояния |
-| `StateIntegrityError` | повреждённый snapshot; несовпадение identity; некорректная структура состояния; нарушение инвариантов |
+| `StateIntegrityError` | повреждённый snapshot; несовпадение identity; неизвестный lifecycle_status конверта; некорректная структура состояния; [H.3.1] отсутствие обязательных полей/состояний stateful-блоков; нарушение согласованности курсора; дубликаты processed_event_ids; некорректные типы/диапазоны |
 | `StateVersionMismatch` | несовместимая версия формата состояния (runtime_state schema) |
 | `DefinitionProfileMismatch` | профиль не соответствует definition (strategy/version, покрытие параметров, отказ валидации H.2) |
 | `PassportValidationError` | паспорт не соответствует definition/реестру (проверка принятого verify_passport H.2) |
 
-Расширение (одно, оправданное): `ExecutiveBlockRegistrationError` —
-некорректная регистрация реализации (дубликат, несоответствие
-спецификации). Относится к StrategyRuntimeError.
+Расширения (за обязательным минимумом ТЗ §10, обоснованы):
+`ExecutiveBlockRegistrationError` — некорректная регистрация
+реализации (дубликат, несоответствие спецификации); [H.3.1]
+`ExecutionRunMismatch` — событие чужого execution run (отдельная
+ошибка вместо перегрузки InstrumentMismatch: семантика прогона не
+совпадает с семантикой инструмента). Оба относятся к
+StrategyRuntimeError; обязательный минимум сохранён дословно.
 
 ## 2. Идентичность (strategy_runtime/identity.py)
 
@@ -67,6 +81,12 @@ class LifecycleStatus(str, enum.Enum):
 LIFECYCLE_TRANSITIONS: {(статус, операция) -> целевой статус}  # 15 переходов
 transition(current, operation) -> LifecycleStatus   # или InvalidLifecycleTransition
 allowed_operations(current) -> tuple[str, ...]
+
+# [H.3.1] Политика восстановления snapshot:
+RESTORE_TARGET_STATUS = LifecycleStatus.INITIALIZED   # допустимая цель
+SNAPSHOT_STATUSES_RESTORE_ALLOWED = (INITIALIZED, ACTIVE, PAUSED)
+SNAPSHOT_STATUSES_RESTORE_FORBIDDEN = {FAILED: …, COMPLETED: …,
+                                       RESET: …, CREATED: …}  # с обоснованиями
 ```
 
 Операции: initialize, start, pause, resume, complete, fail, reset.
@@ -91,7 +111,9 @@ class RuntimeEvent:
     event_time: str             # ISO-8601 UTC с "Z"
     sequence_number: int        # целое >= 1 (bool запрещён)
     payload: Mapping            # рекурсивно заморожен
-    source: str                 # identity источника/прогона, ≤ 128
+    source: str                 # identity ИСТОЧНИКА данных, ≤ 128
+    execution_run_id: str       # [H.3.1] snake_case; привязка к execution run
+    stream_epoch: int           # [H.3.1] целое >= 1; поток событий
     # методы: as_dict(); from_mapping(mapping) — строгая сборка
 ```
 
@@ -100,6 +122,10 @@ OHLC-геометрию (high ≥ max(open, close), low ≤ min(open, close),
 high ≥ low; цены конечные положительные; объём конечный неотрицательный).
 Равные event_time допускаются (тик и бар одного шага); убывающие —
 OutOfOrderEvent при обработке.
+
+[H.3.1] Публичные помощники (переиспользуются состоянием):
+`validate_price_value(value, where)` и `validate_bar_payload(bar,
+where)` — те же правила для last_price/last_bar в snapshot.
 
 Расширяемость: новый тип события = новая запись RuntimeEventType +
 запись в _PAYLOAD_SCHEMAS (изменение контракта — явное, fail-closed
@@ -155,8 +181,11 @@ class RuntimeInstance:
     # исполнение
     process_event(event: RuntimeEvent) -> EventProcessingResult
     # состояние
-    snapshot() -> Mapping          # замороженный конверт со штампом
-    restore_snapshot(envelope) -> int   # возвращает state_version
+    snapshot() -> Mapping          # замороженный конверт со штампом (v2)
+    restore_snapshot(envelope) -> int   # возвращает state_version; [H.3.1]
+        # цель — только INITIALIZED; snapshot-статусы INITIALIZED/ACTIVE/
+        # PAUSED допустимы; FAILED/COMPLETED/RESET/CREATED и неизвестные
+        # значения — контролируемый отказ; lifecycle экземпляра НЕ меняется
     state_payload() -> Mapping|None     # read-only canonical payload
     state_sha256() -> str|None          # отпечаток состояния
     execution_trace() -> tuple[Mapping, ...]
@@ -169,8 +198,14 @@ class EventProcessingResult:
     event_type: str
     sequence_number: int
     state_version_after: int
+    stream_epoch: int            # [H.3.1] поток обработки (для reset — новый)
     block_outputs: Mapping[str, Mapping]   # по instance_id
 ```
+
+[H.3.1] Порядок проверок process_event: ACTIVE → RuntimeEvent →
+instrument → execution_run → stream_epoch → duplicate → sequence →
+time → payload (сборка) → session-семантика → блоки (транзакционно) →
+коммит. Полное описание — EVENT_PROCESSING_SPECIFICATION.md §2.
 
 ## 7. Менеджер (strategy_runtime/manager.py)
 
@@ -249,11 +284,12 @@ instance = manager.create_instance(
 instance.initialize()
 instance.start()
 
-# 5. События
+# 5. События ([H.3.1] execution_run_id и stream_epoch обязательны)
 event = make_event(event_id="evt-0001",
                    event_type=RuntimeEventType.MARKET_DATA_UPDATE,
                    instrument_id="sber", event_time="2026-01-02T10:00:00Z",
                    sequence_number=1, payload={"price": 100.0},
-                   source="historical_feed_run_a")
+                   source="historical_feed_run_a",
+                   execution_run_id="run_a", stream_epoch=1)
 result = instance.process_event(event)
 ```

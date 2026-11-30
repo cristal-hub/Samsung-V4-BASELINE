@@ -16,7 +16,9 @@ import pytest
 
 from strategy_runtime import (
     DuplicateEvent,
+    ExecutionRunMismatch,
     InvalidEvent,
+    InvalidLifecycleTransition,
     InstrumentMismatch,
     OutOfOrderEvent,
     LifecycleStatus,
@@ -162,7 +164,8 @@ def test_unknown_event_type_rejected():
     from strategy_runtime import make_event
     base = dict(event_id="evt-unknown", instrument_id="sber",
                 event_time=time_for(1), sequence_number=1,
-                payload={}, source="feed")
+                payload={}, source="feed", execution_run_id="run_a",
+                stream_epoch=1)
     with pytest.raises(InvalidEvent):
         make_event(event_type="TOTALLY_UNKNOWN", **base)
     with pytest.raises(InvalidEvent):
@@ -173,7 +176,8 @@ def test_invalid_payloads_rejected():
     from strategy_runtime import make_event
     base = dict(event_id="evt-bad", event_type=RuntimeEventType.MARKET_DATA_UPDATE,
                 instrument_id="sber", event_time=time_for(1),
-                sequence_number=1, source="feed")
+                sequence_number=1, source="feed", execution_run_id="run_a",
+                stream_epoch=1)
     bad_payloads = [
         {"price": 0.0}, {"price": -1.0}, {"price": "100"},
         {"price": True}, {}, {"price": float("nan")},
@@ -203,7 +207,7 @@ def test_invalid_envelope_fields_rejected():
     good = dict(event_id="evt-x", event_type=RuntimeEventType.MARKET_DATA_UPDATE,
                 instrument_id="sber", event_time=time_for(1),
                 sequence_number=1, payload={"price": 100.0},
-                source="feed")
+                source="feed", execution_run_id="run_a", stream_epoch=1)
     # sequence_number
     for bad_seq in (0, -1, True, 1.5, "2"):
         with pytest.raises(InvalidEvent):
@@ -212,10 +216,26 @@ def test_invalid_envelope_fields_rejected():
     for bad_time in ("2026-01-02 10:00:00", "2026-13-01T00:00:00Z", 42):
         with pytest.raises(InvalidEvent):
             make_event(**dict(good, event_time=bad_time))
+    # execution_run_id (корректировка H.3.1: проверяемая привязка)
+    for bad_run in ("RUN_A", "run a", "", 7, None):
+        with pytest.raises(InvalidEvent):
+            make_event(**dict(good, execution_run_id=bad_run))
+    # stream_epoch (корректировка H.3.1: целое >= 1, bool запрещён)
+    for bad_epoch in (0, -1, True, 1.5, "2", None):
+        with pytest.raises(InvalidEvent):
+            make_event(**dict(good, stream_epoch=bad_epoch))
     # неизвестный ключ верхнего уровня
     from strategy_runtime import RuntimeEvent
     with pytest.raises(InvalidEvent):
         RuntimeEvent.from_mapping(dict(good, unexpected="x"))
+    # отсутствие обязательного ключа верхнего уровня
+    for key in ("event_id", "event_type", "instrument_id", "event_time",
+                "sequence_number", "payload", "source",
+                "execution_run_id", "stream_epoch"):
+        broken = dict(good)
+        broken.pop(key)
+        with pytest.raises(InvalidEvent):
+            RuntimeEvent.from_mapping(broken)
     # payload не отображение
     with pytest.raises(InvalidEvent):
         make_event(**dict(good, payload=[1, 2, 3]))
@@ -287,12 +307,14 @@ def test_block_failure_leaves_state_unchanged(
     # Устранение причины (рабочая реализация) + повторная доставка
     # ТОГО ЖЕ event_id — событие принимается (оно не было помечено
     # обработанным). Экземпляр пере-инициализируется с исправленным
-    # реестром: initialize() переразрешает исполнителей.
+    # реестром: initialize() переразрешает исполнителей. После reset
+    # поток сменён (epoch 2) — событие доставляется в новом потоке.
     registry._executors[("test_const_output", "1.0.0")] = CONST_OUTPUT_EXECUTOR
     instance.reset()
     instance.initialize()
     instance.start()
-    result = instance.process_event(canonical_event(1, RuntimeEventType.MARKET_DATA_UPDATE, {"price": 100.0}))
+    result = instance.process_event(canonical_event(1, RuntimeEventType.MARKET_DATA_UPDATE,
+                                                    {"price": 100.0}, stream_epoch=2))
     assert result.block_outputs["const_value"] == {"value": 3.5}
     assert instance.state_payload()["events_processed"] == 1
 
@@ -303,19 +325,117 @@ def test_reset_requested_event_performs_controlled_reset(active_instance):
     instance = active_instance
     instance.process_event(canonical_event(1, RuntimeEventType.MARKET_DATA_UPDATE, {"price": 100.0}))
     version_before = instance.state_version
+    epoch_before = instance.state_payload()["event_stream_epoch"]
+    assert epoch_before == 1
     result = instance.process_event(canonical_event(
         2, RuntimeEventType.RESET_REQUESTED, {}, event_id="evt-reset"))
     assert result.kind == "reset"
+    # Сброс завершает старый поток и начинает новый (epoch 2).
+    assert result.stream_epoch == 2
     assert instance.lifecycle_status is LifecycleStatus.RESET
     assert instance.state_version == version_before + 1
+    assert instance.state_payload()["event_stream_epoch"] == 2
     assert instance.state_payload()["events_processed"] == 0
     assert instance.state_payload()["processed_event_ids"] == []
     assert len(instance.execution_trace()) == 1
     assert instance.execution_trace()[0]["trigger"] == "event"
-    # После сброса обработка запрещена до повторной инициализации.
+    assert instance.execution_trace()[0]["stream_epoch_after"] == 2
+    # После сброса обработка запрещена до повторной инициализации
+    # (в том числе события НОВОГО потока).
     with pytest.raises(Exception):
-        instance.process_event(canonical_event(1, RuntimeEventType.MARKET_DATA_UPDATE, {"price": 100.0}))
+        instance.process_event(canonical_event(1, RuntimeEventType.MARKET_DATA_UPDATE,
+                                               {"price": 100.0}, stream_epoch=2))
     instance.initialize()
     instance.start()
-    instance.process_event(canonical_event(1, RuntimeEventType.MARKET_DATA_UPDATE, {"price": 100.0}))
+    # Продолжение потока после сброса: последовательность
+    # перезапускается с 1 ВНУТРИ нового потока (epoch 2).
+    instance.process_event(canonical_event(1, RuntimeEventType.MARKET_DATA_UPDATE,
+                                           {"price": 100.0}, stream_epoch=2))
     assert instance.state_payload()["events_processed"] == 1
+    assert instance.state_payload()["blocks"]["counter"] == {"count": 1}
+
+
+def test_duplicate_reset_requested_rejected_no_bypass(active_instance):
+    """Повторная доставка RESET_REQUESTED не проходит ни в какой форме
+    (корректировка H.3.1): состояние и статус не меняются дважды."""
+    instance = active_instance
+    instance.process_event(canonical_event(1, RuntimeEventType.MARKET_DATA_UPDATE, {"price": 100.0}))
+    reset_event = canonical_event(2, RuntimeEventType.RESET_REQUESTED,
+                                  {}, event_id="evt-reset-dup")
+    result = instance.process_event(reset_event)
+    assert result.kind == "reset"
+    assert instance.lifecycle_status is LifecycleStatus.RESET
+    version_after_reset = instance.state_version
+    # (а) повтор ТОГО ЖЕ RESET_REQUESTED в статусе RESET — отказ
+    # жизненного цикла (обработка только в ACTIVE).
+    with pytest.raises(InvalidLifecycleTransition):
+        instance.process_event(reset_event)
+    assert instance.lifecycle_status is LifecycleStatus.RESET
+    assert instance.state_version == version_after_reset
+    # (б) после повторной инициализации и активации тот же
+    # RESET_REQUESTED принадлежит УСТАРЕВШЕМУ потоку (epoch 1) и
+    # отклоняется по stream_epoch — «обход» через повторную доставку
+    # невозможен.
+    instance.initialize()
+    instance.start()
+    with pytest.raises(OutOfOrderEvent):
+        instance.process_event(reset_event)
+    assert instance.lifecycle_status is LifecycleStatus.ACTIVE
+    assert instance.state_payload()["event_stream_epoch"] == 2
+    assert instance.state_payload()["events_processed"] == 0
+    # Новый RESET_REQUESTED (новый event_id, текущий поток) работает:
+    result = instance.process_event(canonical_event(
+        1, RuntimeEventType.RESET_REQUESTED, {}, event_id="evt-reset-2",
+        stream_epoch=2))
+    assert result.kind == "reset"
+    assert result.stream_epoch == 3
+    assert instance.state_payload()["event_stream_epoch"] == 3
+
+
+def test_stale_and_future_stream_events_rejected(active_instance):
+    """Событие опережающего потока отклоняется (OutOfOrderEvent),
+    состояние не меняется; событие устаревшего потока после сброса
+    тоже отклоняется (корректировка H.3.1). Событие с некорректным
+    stream_epoch (0, bool, не int) не проходит даже контракт события
+    (InvalidEvent — покрыто test_invalid_envelope_fields_rejected)."""
+    instance = active_instance
+    instance.process_event(canonical_event(1, RuntimeEventType.MARKET_DATA_UPDATE,
+                                           {"price": 100.0}, stream_epoch=1))
+    fingerprint = _state_fingerprint(instance)
+    with pytest.raises(OutOfOrderEvent):
+        instance.process_event(canonical_event(2, RuntimeEventType.MARKET_DATA_UPDATE,
+                                               {"price": 101.0}, stream_epoch=2,
+                                               event_id="evt-future-epoch"))
+    assert _state_fingerprint(instance) == fingerprint
+    # Устаревший поток после сброса: epoch 1 против текущего 2.
+    instance.process_event(canonical_event(2, RuntimeEventType.RESET_REQUESTED,
+                                           {}, event_id="evt-reset-stale"))
+    instance.initialize()
+    instance.start()
+    fingerprint = _state_fingerprint(instance)
+    with pytest.raises(OutOfOrderEvent):
+        instance.process_event(canonical_event(1, RuntimeEventType.MARKET_DATA_UPDATE,
+                                               {"price": 102.0}, stream_epoch=1,
+                                               event_id="evt-stale-after-reset"))
+    assert _state_fingerprint(instance) == fingerprint
+
+
+# --- привязка события к execution run (корректировка H.3.1) -----------------------
+
+def test_foreign_execution_run_rejected_same_instrument(active_instance):
+    """Событие ЧУЖОГО execution run не принимается даже при совпадающем
+    instrument_id: controlled отказ без изменения state/trace/version."""
+    instance = active_instance
+    instance.process_event(canonical_event(1, RuntimeEventType.MARKET_DATA_UPDATE, {"price": 100.0}))
+    fingerprint = _state_fingerprint(instance)
+    trace_before = instance.execution_trace()
+    with pytest.raises(ExecutionRunMismatch):
+        instance.process_event(canonical_event(
+            2, RuntimeEventType.MARKET_DATA_UPDATE, {"price": 101.0},
+            execution_run_id="run_b", event_id="evt-foreign-run"))
+    assert _state_fingerprint(instance) == fingerprint
+    assert instance.execution_trace() == trace_before
+    assert instance.state_payload()["events_processed"] == 1
+    # Своё событие принимается (контроль, что отказ — не «поломка»).
+    instance.process_event(canonical_event(2, RuntimeEventType.MARKET_DATA_UPDATE, {"price": 101.0}))
+    assert instance.state_payload()["events_processed"] == 2

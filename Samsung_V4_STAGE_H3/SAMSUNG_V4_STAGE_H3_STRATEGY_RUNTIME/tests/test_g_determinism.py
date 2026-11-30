@@ -34,12 +34,15 @@ CANONICAL_PLAN = (
 
 
 def _run_full_sequence(instance, *, source="historical_feed_run_a",
-                       instrument_id="sber"):
+                       instrument_id="sber", execution_run_id="run_a",
+                       stream_epoch=1):
     outputs = []
     for sequence, event_type, payload in CANONICAL_PLAN:
         result = instance.process_event(canonical_event(
             sequence, event_type, payload,
-            instrument_id=instrument_id, source=source))
+            instrument_id=instrument_id, source=source,
+            execution_run_id=execution_run_id,
+            stream_epoch=stream_epoch))
         outputs.append(dict(result.block_outputs))
     return outputs
 
@@ -49,17 +52,26 @@ def _canonical(value):
 
 
 def _state_content(instance):
-    """Контент состояния без аудиторской версии (для replay-сравнений)."""
+    """Контент состояния без аудиторских счётчиков (для replay-сравнений).
+
+    state_version и event_stream_epoch — аудиторские монотонные
+    счётчики (версия состояния и номер потока; продолжаются/сменяются
+    при reset), поэтому сравнивается ВЫЧИСЛИТЕЛЬНЫЙ контент: курсоры,
+    счётчики событий, состояния блоков.
+    """
     payload = jsonable(instance.state_payload())
     payload.pop("state_version")
+    payload.pop("event_stream_epoch")
     return payload
 
 
 def _trace_content(instance):
-    """Контент журнала без аудиторских версий (для replay-сравнений)."""
+    """Контент журнала без аудиторских счётчиков (для replay-сравнений)."""
     entries = jsonable(instance.execution_trace())
     for entry in entries:
         entry.pop("state_version_after", None)
+        entry.pop("stream_epoch", None)
+        entry.pop("stream_epoch_after", None)
     return entries
 
 
@@ -132,30 +144,62 @@ def test_replay_after_reset_matches_fresh_run(
         executive_registry):
     """Replay после reset воспроизводит КОНТЕНТ состояния и журнала.
 
-    state_version/state_version_after — аудиторская версия, монотонная
-    по построению (reset её продолжают), поэтому сравнивается контент:
-    счётчики, курсоры, состояния блоков и записи журнала без версий.
+    state_version/event_stream_epoch — аудиторские счётчики, монотонные
+    по построению (reset их продолжают/сменяют), поэтому сравнивается
+    контент: счётчики, курсоры, состояния блоков и записи журнала без
+    счётчиков. События после reset доставляются В НОВОМ потоке
+    (epoch 2, последовательность с 1) — корректировка H.3.1.
     """
     fresh = _make_active_instance(manager, definition, profile, passport,
                                   specification_registry, executive_registry)
     _run_full_sequence(fresh)
 
+    second_manager = RuntimeManager(id_generator=SequentialIdGenerator())
     replayed = _make_active_instance(
-        manager, definition, profile, passport, specification_registry,
-        executive_registry, execution_run_id="run_b")
+        second_manager, definition, profile, passport,
+        specification_registry, executive_registry)
     _run_full_sequence(replayed)
     assert replayed.state_version == 6
-    replayed.reset()  # накопленное состояние потеряно (версия 6 -> 7)
+    replayed.reset()  # накопленное состояние потеряно (версия 6 -> 7,
+    #                    поток сменён: epoch 1 -> 2)
     assert replayed.state_version == 7
+    assert replayed.state_payload()["event_stream_epoch"] == 2
     replayed.initialize()  # RESET -> INITIALIZED (версия 7 -> 8)
     assert replayed.state_version == 8
     replayed.start()
-    _run_full_sequence(replayed)
+    _run_full_sequence(replayed, stream_epoch=2)
     # Одинаковый контент состояния после replay.
     assert _state_content(replayed) == _state_content(fresh)
     assert _trace_content(replayed) == _trace_content(fresh)
     # Версия монотонна: 8 (после reset+init) + 5 событий = 13.
     assert replayed.state_version == 13
+
+
+def test_replay_with_reset_is_deterministic_including_epoch(
+        manager, definition, profile, passport, specification_registry,
+        executive_registry):
+    """Одинаковая последовательность операций (включая reset) даёт
+    ПОБИТОВО одинаковое состояние, ВКЛЮЧАЯ номер потока (epoch —
+    детерминированная функция последовательности сбросов,
+    корректировка H.3.1)."""
+    def scripted(manager_):
+        instance = _make_active_instance(
+            manager_, definition, profile, passport,
+            specification_registry, executive_registry)
+        _run_full_sequence(instance, stream_epoch=1)
+        instance.reset()
+        instance.initialize()
+        instance.start()
+        _run_full_sequence(instance, stream_epoch=2)
+        return instance
+
+    first = scripted(manager)
+    second = scripted(RuntimeManager(id_generator=SequentialIdGenerator()))
+    assert first.state_payload()["event_stream_epoch"] == 2
+    assert second.state_payload()["event_stream_epoch"] == 2
+    # Полное состояние (вместе с аудиторскими счётчиками) совпадает.
+    assert first.state_sha256() == second.state_sha256()
+    assert _canonical(first.snapshot()) == _canonical(second.snapshot())
 
 
 def test_interleaved_instances_match_solo_runs(
@@ -180,9 +224,11 @@ def test_interleaved_instances_match_solo_runs(
     interleaved_outputs = []
     for sequence, event_type, payload in CANONICAL_PLAN:
         b.process_event(canonical_event(sequence, event_type, payload,
-                                        instrument_id="gazp"))
+                                        instrument_id="gazp",
+                                        execution_run_id="run_a"))
         result = a.process_event(canonical_event(
-            sequence, event_type, payload, instrument_id="sber"))
+            sequence, event_type, payload, instrument_id="sber",
+            execution_run_id="run_a"))
         interleaved_outputs.append(dict(result.block_outputs))
     assert _canonical(interleaved_outputs) == _canonical(solo_outputs)
     assert a.state_sha256() == solo_sha

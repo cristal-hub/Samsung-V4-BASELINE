@@ -1,34 +1,42 @@
 ===============================================================================
-SAMSUNG V4 — STAGE H.3 — ОТЧЁТ О НЕИЗМЕННОСТИ ПРЕДЫДУЩИХ ЭТАПОВ
-(ТЗ H.3 §18.13) Дата: 2026-11-30 (UTC).
+SAMSUNG V4 — STAGE H.3.1 (точечные корректировки H.3) — ОТЧЁТ О
+НЕИЗМЕННОСТИ ПРЕДЫДУЩИХ ЭТАПОВ (ТЗ корректировок п. 5/6).
+Дата: 2026-11-30 (UTC). База корректировок: H.3 commit
+bd6cd3b74e61382cfb2e6247a3d120a2f555c0e4.
 ===============================================================================
 
-ВЕРДИКТ: предыдущие этапы НЕ ИЗМЕНЕНЫ. Ни один файл вне папки поставки
-H.3 не был создан, изменён или удалён. Доказательства ниже.
+ВЕРДИКТ: предыдущие этапы НЕ ИЗМЕНЕНЫ. Ни один файл вне папки
+поставки H.3 не был создан, изменён или удалён в ходе точечных
+корректировок H.3.1. Доказательства ниже.
 
 1. МЕТОД ПРОВЕРКИ
-   * SHA-256 всех файлов интегрированной базы H.2 (66 файлов) сняты ДО
-     начала работ H.3 и ПОСЛЕ полного цикла прогонов (H.3 на Python 3.11.6
-     и 3.12.16, затем регрессия H.2/H.2.1/H.2.1.1 на обоих интерпретаторах):
-     РАСХОЖДЕНИЙ: 0 (сравнение списков побитово).
-   * SHA-256 файлов поставок H.2.1 (26 файлов) и H.2.1.1 (12 файлов) сняты
-     после всех прогонов и сверены с их SHA256_MANIFEST.txt:
-     manifest H.2.1: ВСЕ OK; manifest H.2.1.1: ВСЕ OK.
-   * Структурная гарантия: код H.3 (AST-скан, test_h_safety.py) не выполняет
-     файловых операций; единственный файловый канал — SnapshotStore, работающий
-     ТОЛЬКО с явно переданным каталогом (в тестах — pytest tmp_path).
-   * Этапы A–G.2, H.1, H.1.1 не входят в тестовое окружение H.3 и не имеют
-     ни одной точки записи со стороны H.3; их совместимость обеспечена
-     неизменённым принятым кодом H.2 (мост Stage A проверен регрессией).
+   * SHA-256 всех файлов интегрированной базы H.2 (66 файлов),
+     использованной для всех прогонов H.3.1, побитово сравнены с
+     эталонной копией базы (та же, с которой работала исходная H.3):
+     РАСХОЖДЕНИЙ: 0.
+   * Все 59 манифестных записей SHA256_MANIFEST.txt базы совпадают;
+     5 файлов, исправленных H.2.1/H.2.1.1, совпадают с ПРИНЯТЫМИ
+     якорями интеграции (см. §2). Принятые SHA-якоря не изменены.
+   * Манифесты поставок H.2.1 (25 записей) и H.2.1.1 (11 записей)
+     сверены: ВСЕ OK, отсутствующих файлов нет.
+   * Структурная гарантия: код H.3 (AST-скан, test_h_safety.py) не
+     выполняет файловых операций; единственный файловый канал —
+     SnapshotStore, работающий ТОЛЬКО с явно переданным каталогом
+     (в тестах — pytest tmp_path). Изменения H.3.1 не добавили ни
+     одной файловой операции в Runtime.
+   * Этапы A–G.2, H.1, H.1.1 не входят в тестовое окружение H.3 и не
+     имеют ни одной точки записи со стороны H.3; их совместимость
+     обеспечена неизменённым принятым кодом H.2 (мост Stage A
+     проверен регрессией).
 
-2. ЯКОРЬ ИНТЕГРАЦИИ (база, с которой работала H.3)
+2. ЯКОРЬ ИНТЕГРАЦИИ (база, с которой работали H.3 и H.3.1)
 
    Репозиторий: cristal-hub/Samsung-V4-BASELINE, ветка main
    Папка базы:  Samsung_V4_STAGE_H2_INTEGRATED_VERIFIED
    Integration commit: 4df57c1b0e5f3d2f126aa4f35f2826d93f0153bb
 
    Шесть интегрированных файлов — SHA-256 совпадают с принятыми якорями
-   интеграции H.2.1/H.2.1.1 (проверено до начала работ и после):
+   интеграции H.2.1/H.2.1.1 (проверено в ходе H.3.1 повторно):
 
    [OK] 35e7a28e627906fbeb81bfeba705f6272961ed0484c4df3ea0ae2f9a5cd38e0b  validators/immutability.py
    [OK] 527af8e38f613664f4d450880e2e8092486759199494224b24e895bd04bd94f6  strategy_passports/builder.py
@@ -37,8 +45,8 @@ H.3 не был создан, изменён или удалён. Доказат
    [OK] d67f49a4efa361e5e2579af4729f618563629f7b54a7943ff37553e134fd391f  active_selection/model.py
    [OK] 41da257508c9867862f36947e54f93f9d095202a768cd3250cb3222020871090  strategy_definitions/model.py
 
-3. ПОЛНЫЙ SHA-256 СПИСОК ФАЙЛОВ БАЗЫ (66 файлов) — состояние ПОСЛЕ H.3
-   (идентично состоянию ДО H.3; сравнение до/после — ноль расхождений)
+3. ПОЛНЫЙ SHA-256 СПИСОК ФАЙЛОВ БАЗЫ (66 файлов) — состояние после H.3.1
+   (побитово идентично состоянию до H.3.1; сравнение — ноль расхождений)
 
    fee2663af080a5c366c9c72e2706881ec84e60b44152b8a2e365ea927b14876d  Samsung_V4_STAGE_H2_INTEGRATED_VERIFIED/ACTIVE_SELECTION_SPECIFICATION.md
    7a758ed20026e39e2b308e90e7682563c9a536d9a630047d034bd8f3bc442007  Samsung_V4_STAGE_H2_INTEGRATED_VERIFIED/BLOCK_REGISTRY_SPECIFICATION.md
@@ -107,56 +115,56 @@ H.3 не был создан, изменён или удалён. Доказат
    23b76096a2b0f44c5f3fe0faaa6fe06174dcd14148c8f0b98d978da0e94f2de8  Samsung_V4_STAGE_H2_INTEGRATED_VERIFIED/validators/persistence.py
    c568eddc90661d5f3fb96e5e6ad0d7c66c17cec099461869dee5712c9dad7bba  Samsung_V4_STAGE_H2_INTEGRATED_VERIFIED/validators/require.py
 
-4. ПОСТАВКА H.2.1 (26 файлов на диске; SHA256_MANIFEST.txt покрывает 25 — сам манифест исключён) — состояние ПОСЛЕ H.3 (manifest OK)
+4. ИЗМЕНЕНИЯ ПОСТАВКИ H.3 (pristine bd6cd3b -> H.3.1): ТОЛЬКО 22 файла
+   внутри папки поставки; 0 удалений; добавлены только 2 отчёта ТЗ и
+   пересчитаны манифест/отчёт неизменности. Подробно —
+   TARGETED_CORRECTIONS_REPORT.md §1.
 
-   6f0ef79bee5d006d91a83925ac111f1f23d94b84a2ae5979ae9f89bf0a7af9ee  Samsung_V4_STAGE_H2_1/SAMSUNG_V4_STAGE_H2_1_INTEGRITY_CORRECTIONS/BLOCKERS_AND_LIMITATIONS.md
-   03afcf210a122fd203e455cac710b5259568f2d49df39f2fb17a19b25f7d4844  Samsung_V4_STAGE_H2_1/SAMSUNG_V4_STAGE_H2_1_INTEGRITY_CORRECTIONS/DEEP_IMMUTABILITY_AUDIT.md
-   b1b69b5c598620af8da11f09dd4f3fc1792b221f9e026cb0cd36ef12e20f1f9d  Samsung_V4_STAGE_H2_1/SAMSUNG_V4_STAGE_H2_1_INTEGRITY_CORRECTIONS/H2_REGRESSION_REPORT.md
-   8108eef028d0a095313531876d3ee4fe8b82a2dad7503e842c02f384f4ba6506  Samsung_V4_STAGE_H2_1/SAMSUNG_V4_STAGE_H2_1_INTEGRITY_CORRECTIONS/IMPLEMENTATION_REPORT.md
-   91897cdad1cb76e3f65d593d3b76f40f692e7aa852f4464609de6fda17f991ca  Samsung_V4_STAGE_H2_1/SAMSUNG_V4_STAGE_H2_1_INTEGRITY_CORRECTIONS/INTEGRATION_INSTRUCTIONS.md
-   956baec0e54be0009fd223644e56ad8cb447c1dd3e8e302ccbe9a1b60bd34cce  Samsung_V4_STAGE_H2_1/SAMSUNG_V4_STAGE_H2_1_INTEGRITY_CORRECTIONS/NO_CHANGES_PROOF.txt
-   7a1c33385236b14b2291cd49abc3272db12b3061a1a6f48f93696b751e4c602e  Samsung_V4_STAGE_H2_1/SAMSUNG_V4_STAGE_H2_1_INTEGRITY_CORRECTIONS/PYTHON_COMPATIBILITY_REPORT.md
-   f3d3e9bc8f411c84ab7003624399c5fadd9691fe19b34c046427c32a808ccc76  Samsung_V4_STAGE_H2_1/SAMSUNG_V4_STAGE_H2_1_INTEGRITY_CORRECTIONS/README_STAGE_H2_1.md
-   195288e14cb664460cc56e689d4b310009a341bdeaa83294a4bbb49395217c55  Samsung_V4_STAGE_H2_1/SAMSUNG_V4_STAGE_H2_1_INTEGRITY_CORRECTIONS/SHA256_MANIFEST.txt
-   d67f49a4efa361e5e2579af4729f618563629f7b54a7943ff37553e134fd391f  Samsung_V4_STAGE_H2_1/SAMSUNG_V4_STAGE_H2_1_INTEGRITY_CORRECTIONS/corrected_modules/active_selection/model.py
-   25daf638a0e5b3339ccb588ecd15f2ad24c660420b31f553f842e598384017f5  Samsung_V4_STAGE_H2_1/SAMSUNG_V4_STAGE_H2_1_INTEGRITY_CORRECTIONS/corrected_modules/block_registry/model.py
-   d89f4dac1a711b96410a8868a524a2a08264509c85a31efeabfedf0b281ca487  Samsung_V4_STAGE_H2_1/SAMSUNG_V4_STAGE_H2_1_INTEGRITY_CORRECTIONS/corrected_modules/parameter_profiles/model.py
-   09b1fc0af8adfc73308d5de504bffef1bfe12b6611b6f8f352d7abbd1b43be33  Samsung_V4_STAGE_H2_1/SAMSUNG_V4_STAGE_H2_1_INTEGRITY_CORRECTIONS/corrected_modules/strategy_definitions/model.py
-   527af8e38f613664f4d450880e2e8092486759199494224b24e895bd04bd94f6  Samsung_V4_STAGE_H2_1/SAMSUNG_V4_STAGE_H2_1_INTEGRITY_CORRECTIONS/corrected_modules/strategy_passports/builder.py
-   35e7a28e627906fbeb81bfeba705f6272961ed0484c4df3ea0ae2f9a5cd38e0b  Samsung_V4_STAGE_H2_1/SAMSUNG_V4_STAGE_H2_1_INTEGRITY_CORRECTIONS/corrected_modules/validators/immutability.py
-   3f42dbbbc76269a69a11d0c7316f4231cf3ae3e1c43196a3bf375da3c9330b91  Samsung_V4_STAGE_H2_1/SAMSUNG_V4_STAGE_H2_1_INTEGRITY_CORRECTIONS/diffs/diff_active_selection_model.py.diff
-   2cf3a0c64d22fc3bcb53a4f4721a72bd8485cda4cedd56f785352bc4e56f4a59  Samsung_V4_STAGE_H2_1/SAMSUNG_V4_STAGE_H2_1_INTEGRITY_CORRECTIONS/diffs/diff_block_registry_model.py.diff
-   a1f857645c208a48d8fce71f4b4317340d52657aadd12de47c4c68d2a21d86b2  Samsung_V4_STAGE_H2_1/SAMSUNG_V4_STAGE_H2_1_INTEGRITY_CORRECTIONS/diffs/diff_parameter_profiles_model.py.diff
-   448c9f90ea2de361720b26f01edc478c6d7e7026409e4696b05ef65e846c3789  Samsung_V4_STAGE_H2_1/SAMSUNG_V4_STAGE_H2_1_INTEGRITY_CORRECTIONS/diffs/diff_strategy_definitions_model.py.diff
-   b6fa5e18176fef588f84e2fe79d34faef2fe70dabc1744059096cd7fdb60c71c  Samsung_V4_STAGE_H2_1/SAMSUNG_V4_STAGE_H2_1_INTEGRITY_CORRECTIONS/diffs/diff_strategy_passports_builder.py.diff
-   4d08919883af29e8707bd2d02e24f9b78db6afa65a4c33e0aff6e367e4e22af8  Samsung_V4_STAGE_H2_1/SAMSUNG_V4_STAGE_H2_1_INTEGRITY_CORRECTIONS/tests/conftest.py
-   cefa380dc618f50386bdc4922bd6e02fa447a3b79d5d69e32bc6a795e2b6d82a  Samsung_V4_STAGE_H2_1/SAMSUNG_V4_STAGE_H2_1_INTEGRITY_CORRECTIONS/tests/h21_golden.py
-   fa735515107b7f0d4f807e563b28e9067951562ddc2d6d0dbad2fab17ba14373  Samsung_V4_STAGE_H2_1/SAMSUNG_V4_STAGE_H2_1_INTEGRITY_CORRECTIONS/tests/test_h21_d1_definition.py
-   084d8448e4bebe94a5f32543f267c309f64f479d44a7e129932357085856a254  Samsung_V4_STAGE_H2_1/SAMSUNG_V4_STAGE_H2_1_INTEGRITY_CORRECTIONS/tests/test_h21_d2_passport.py
-   a8a5a43a1fc2bab8c52606f597d3b77f79b6d517198a2cba8ec2f2caa17359e6  Samsung_V4_STAGE_H2_1/SAMSUNG_V4_STAGE_H2_1_INTEGRITY_CORRECTIONS/tests/test_h21_d3_other_objects.py
-   33de37650b8a460c6c76d61d72111d81aa4f7577c63454b7b2fb828c0b82d6dc  Samsung_V4_STAGE_H2_1/SAMSUNG_V4_STAGE_H2_1_INTEGRITY_CORRECTIONS/tests/test_h21_d4_determinism.py
+5. МАШИННЫЙ ПРОТОКОЛ ПРОВЕРКИ (скрипт scripts/h31_immutability_proof.py)
 
-
-
-5. ПОСТАВКА H.2.1.1 (12 файлов на диске; SHA256_MANIFEST.txt покрывает 11 — сам манифест исключён) — состояние ПОСЛЕ H.3 (manifest OK)
-
-   05d39e3a679482dd4bd61fa983382d780c648eb5015cd138ce33fddb5ec76427  Samsung_V4_STAGE_H2_1_1/SAMSUNG_V4_STAGE_H2_1_1_FINAL_CORRECTIONS/COMPATIBILITY_REPORT.md
-   9c9a1660c55e1719f6af9ed7386fd23686a682f1a08ef54dc4150729b0c352d8  Samsung_V4_STAGE_H2_1_1/SAMSUNG_V4_STAGE_H2_1_1_FINAL_CORRECTIONS/H2_REGRESSION_REPORT.md
-   7c4480be64f67cd464389260a2690e92be9debbc1989e8df28b0ab5ce14b4f63  Samsung_V4_STAGE_H2_1_1/SAMSUNG_V4_STAGE_H2_1_1_FINAL_CORRECTIONS/IMPLEMENTATION_REPORT.md
-   25e41aeb133d3feb0f27a387b37a65b417532dad25165ae2f067e66abdaa7ca1  Samsung_V4_STAGE_H2_1_1/SAMSUNG_V4_STAGE_H2_1_1_FINAL_CORRECTIONS/INTEGRATION_INSTRUCTIONS.md
-   047a000954c52de2f83cda09d39abe4af22f723ec8f17a9a45012907acb52d70  Samsung_V4_STAGE_H2_1_1/SAMSUNG_V4_STAGE_H2_1_1_FINAL_CORRECTIONS/NO_CHANGES_PROOF.txt
-   ad92236af0234dd178feb0c667f735b2092be657841a7b2468a4ae538679d44d  Samsung_V4_STAGE_H2_1_1/SAMSUNG_V4_STAGE_H2_1_1_FINAL_CORRECTIONS/README_STAGE_H2_1_1.md
-   4b0af413d0ddd8a83fe76776d05e16973a532f9bab0c514429f5f50e350671e1  Samsung_V4_STAGE_H2_1_1/SAMSUNG_V4_STAGE_H2_1_1_FINAL_CORRECTIONS/SHA256_MANIFEST.txt
-   41da257508c9867862f36947e54f93f9d095202a768cd3250cb3222020871090  Samsung_V4_STAGE_H2_1_1/SAMSUNG_V4_STAGE_H2_1_1_FINAL_CORRECTIONS/corrected_modules/strategy_definitions/model.py
-   c09116587f8f02a9d5475c8bf0f7d404d9d865c8085cb8286ea67e625a41389c  Samsung_V4_STAGE_H2_1_1/SAMSUNG_V4_STAGE_H2_1_1_FINAL_CORRECTIONS/diffs/diff_strategy_definitions_model_h211.diff
-   3c61c7d40fc40fe7a704b50373b667bfa9e0554e1218d546ef32ce1aec8d37bd  Samsung_V4_STAGE_H2_1_1/SAMSUNG_V4_STAGE_H2_1_1_FINAL_CORRECTIONS/tests/conftest.py
-   43652a496a36a6f1cf45c999b9d1d9774e1157cf5f3da2857464db039c330753  Samsung_V4_STAGE_H2_1_1/SAMSUNG_V4_STAGE_H2_1_1_FINAL_CORRECTIONS/tests/h211_golden.py
-   a159ddb13b0a4a3f27b3ed485a394026706e1a9a1660fd59845899fab7eaf69c  Samsung_V4_STAGE_H2_1_1/SAMSUNG_V4_STAGE_H2_1_1_FINAL_CORRECTIONS/tests/test_h211_blocks_immutability.py
-
-
-
-6. ИЗМЕНЁННЫЕ ФАЙЛЫ ПРЕДЫДУЩИХ ЭТАПОВ
-
-   ОТСУТСТВУЮТ (ноль).
-
-===============================================================================
+   === 1. База H.2: рабочая копия == эталонная копия (использованная H.3) ===
+   файлов: 66 vs 66; расхождений: 0
+   
+   === 2. Якоря интеграции (6 файлов) в рабочей копии базы ===
+     [OK] 35e7a28e627906fbeb81bfeba705f6272961ed0484c4df3ea0ae2f9a5cd38e0b  validators/immutability.py
+     [OK] 527af8e38f613664f4d450880e2e8092486759199494224b24e895bd04bd94f6  strategy_passports/builder.py
+     [OK] d89f4dac1a711b96410a8868a524a2a08264509c85a31efeabfedf0b281ca487  parameter_profiles/model.py
+     [OK] 25daf638a0e5b3339ccb588ecd15f2ad24c660420b31f553f842e598384017f5  block_registry/model.py
+     [OK] d67f49a4efa361e5e2579af4729f618563629f7b54a7943ff37553e134fd391f  active_selection/model.py
+     [OK] 41da257508c9867862f36947e54f93f9d095202a768cd3250cb3222020871090  strategy_definitions/model.py
+   
+   === 3. Полный манифест базы: все записи, кроме 5 исправленных H.2.1/H.2.1.1 ===
+   совпало: 59; не совпало: 0
+   
+   === 4. Поставки H.2.1 и H.2.1.1: сверка с их манифестами ===
+     H.2.1: записей в манифесте 25; не совпало 0; отсутствует 0
+     H.2.1.1: записей в манифесте 11; не совпало 0; отсутствует 0
+   
+   === 5. Изменения поставки H.3: pristine (commit bd6cd3b) -> corrected ===
+   файлов в pristine: 36; в corrected: 36
+   без изменений: 14; изменено: 22; добавлено: 0; удалено: 0
+   --- ИЗМЕНЕНЫ ---
+     M  ARCHITECTURE_REPORT.md
+     M  COMPATIBILITY_REPORT.md
+     M  EVENT_PROCESSING_SPECIFICATION.md
+     M  ISOLATION_AND_DETERMINISM_TEST_REPORT.md
+     M  README_STAGE_H3.md
+     M  RUNTIME_API_SPECIFICATION.md
+     M  SAFETY_REPORT.md
+     M  STATE_AND_LIFECYCLE_SPECIFICATION.md
+     M  TEST_RUN_INSTRUCTIONS.md
+     M  strategy_runtime/__init__.py
+     M  strategy_runtime/errors.py
+     M  strategy_runtime/events.py
+     M  strategy_runtime/instance.py
+     M  strategy_runtime/lifecycle.py
+     M  strategy_runtime/state.py
+     M  tests/test_b_lifecycle.py
+     M  tests/test_c_events.py
+     M  tests/test_d_state.py
+     M  tests/test_f_isolation.py
+     M  tests/test_g_determinism.py
+     M  tests/test_h_safety.py
+     M  tests/tests_helpers.py
+   --- ДОБАВЛЕНЫ ---
+   --- УДАЛЕНЫ ---

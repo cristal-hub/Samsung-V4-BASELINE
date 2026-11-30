@@ -75,6 +75,17 @@ class InstrumentMismatch(StrategyRuntimeError):
     """
 
 
+class ExecutionRunMismatch(StrategyRuntimeError):
+    """Событие принадлежит другому execution run (корректировка H.3.1).
+
+    Каждое событие несёт явную проверяемую привязку execution_run_id;
+    экземпляр принимает только события СВОЕГО прогона. Событие одного
+    execution_run_id не принимается экземпляром другого execution_run_id
+    даже при совпадающем instrument_id. Состояние, trace и
+    state_version при отказе не меняются.
+    """
+
+
 class UnsupportedBlock(StrategyRuntimeError):
     """Стратегический блок не имеет исполнительной реализации.
 

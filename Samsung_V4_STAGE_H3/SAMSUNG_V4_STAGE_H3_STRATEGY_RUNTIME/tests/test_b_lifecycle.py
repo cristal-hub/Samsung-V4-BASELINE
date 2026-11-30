@@ -13,6 +13,7 @@ import pytest
 from strategy_runtime import (
     InvalidLifecycleTransition,
     LifecycleStatus,
+    OutOfOrderEvent,
     allowed_operations,
     transition,
 )
@@ -97,23 +98,37 @@ def test_reset_status_and_reinitialization(
     instance.process_event(canonical_event(1, RuntimeEventType.MARKET_DATA_UPDATE, {"price": 10.0}))
     events_before = instance.state_payload()["events_processed"]
     assert events_before == 1
+    assert instance.state_payload()["event_stream_epoch"] == 1
     instance.reset()
     assert instance.lifecycle_status is LifecycleStatus.RESET
     # state_version продолжается монотонно (+1): init=1, событие=2,
-    # reset=3. Накопленное состояние потеряно.
+    # reset=3. Накопленное состояние потеряно. Поток событий сменён:
+    # epoch 1 -> 2 (корректировка H.3.1).
     assert instance.state_version == 3
     assert instance.state_payload()["events_processed"] == 0
+    assert instance.state_payload()["event_stream_epoch"] == 2
     assert instance.state_payload()["last_event"] is None
     assert instance.state_payload()["processed_event_ids"] == []
     assert len(instance.execution_trace()) == 1  # единственная запись о сбросе
     assert instance.execution_trace()[0]["kind"] == "reset"
-    instance.initialize()  # RESET -> INITIALIZED
+    assert instance.execution_trace()[0]["stream_epoch_after"] == 2
+    instance.initialize()  # RESET -> INITIALIZED (поток сохраняется: 2)
     assert instance.lifecycle_status is LifecycleStatus.INITIALIZED
     assert instance.state_version == 4
-    # Новая последовательность событий начинается с 1 (курсор сброшен).
+    assert instance.state_payload()["event_stream_epoch"] == 2
+    # Новая последовательность событий начинается с 1 ВНУТРИ нового
+    # потока (курсор сброшен, поток — epoch 2).
     instance.start()
-    instance.process_event(canonical_event(1, RuntimeEventType.MARKET_DATA_UPDATE, {"price": 10.0}))
+    instance.process_event(canonical_event(1, RuntimeEventType.MARKET_DATA_UPDATE,
+                                           {"price": 10.0}, stream_epoch=2))
     assert instance.state_version == 5
+    assert instance.state_payload()["events_processed"] == 1
+    # Событие СТАРОГО потока (epoch 1) больше не принимается даже с
+    # «правильным» sequence_number — неоднозначность исключена.
+    with pytest.raises(OutOfOrderEvent):
+        instance.process_event(canonical_event(2, RuntimeEventType.MARKET_DATA_UPDATE,
+                                               {"price": 11.0}, stream_epoch=1))
+    assert instance.state_payload()["events_processed"] == 1
 
 
 def test_reset_from_completed_and_failed_restores_usability(

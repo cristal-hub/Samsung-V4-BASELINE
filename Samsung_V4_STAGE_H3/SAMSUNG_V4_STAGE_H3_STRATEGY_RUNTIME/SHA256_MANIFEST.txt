@@ -1,8 +1,10 @@
 # ==============================================================================
-# SAMSUNG V4 — STAGE H.3 — SHA256 MANIFEST
+# SAMSUNG V4 — STAGE H.3.1 (точечные корректировки H.3) — SHA256 MANIFEST
 # Дата формирования: 2026-11-30 (UTC)
 # Корень: Samsung_V4_STAGE_H3/SAMSUNG_V4_STAGE_H3_STRATEGY_RUNTIME/
-# Файлов в манифесте: 35
+# Файлов в манифесте: 37
+# Замена манифеста поставки bd6cd3b (35 файлов) — полная повторная
+# выкладка исправленной поставки H.3 (ТЗ корректировок п. 6).
 # ------------------------------------------------------------------------------
 # СПОСОБ ПРОВЕРКИ:
 #   * сам манифест (SHA256_MANIFEST.txt) ИСКЛЮЧЕН из списка — его хеш
@@ -17,38 +19,40 @@
 #     (формат утилиты sha256sum; пути в POSIX-форме, сортировка по
 #     каталогам и именам — лексикографическая).
 # ==============================================================================
-413370a1f5b228c49dc6e0674703d172eac30cffa6915b8cb7e2c57a1cabf51f  ARCHITECTURE_REPORT.md
-4a0500cb6cfd6195d3aa093e946ca46a249f37809a9aa9660d66400a0deea549  COMPATIBILITY_REPORT.md
-2128e388a72c402d42c28eb4294fc873326f86a991058418fb030995938d1446  EVENT_PROCESSING_SPECIFICATION.md
-c5ffa9afcc2d74c213224ede4365fa3d2de3d3181b81c6cb7096f8cdd6a98d81  ISOLATION_AND_DETERMINISM_TEST_REPORT.md
-b84907fc211cbc7682961049c9ba7239cbf23675351ac3565d681e6953b66caf  PREVIOUS_STAGES_IMMUTABILITY_REPORT.txt
-feeb480af29c3e2c202731ff89db84d0aa75128b3463a67d65f1c4389b9ce679  README_STAGE_H3.md
-8941720f54ab1e1f45da530e1cad0d71cb6fd9e6c23c994a1f092de5f730d552  RUNTIME_API_SPECIFICATION.md
-3815f84fd3f894fdecf5915093221cfe6f1d551fa32db432997223bc0b9f9499  SAFETY_REPORT.md
-66e96850f11e3c14d12cfba2a9c6a7591100da07d3ace956b4c4879b6d46c844  STATE_AND_LIFECYCLE_SPECIFICATION.md
-740aeb27f69d470f91d7cee52aaaa103bf305564867d66664311eceec0f752de  TEST_RUN_INSTRUCTIONS.md
+d4cb311ade8d8d35d74436521a36ceb28a579f1ffb4e5288ba136243165fa6fa  ARCHITECTURE_REPORT.md
+8557158085e2157cce2f6835eaf4607f7fd301a0b33068f618c91415ae40abb7  COMPATIBILITY_REPORT.md
+535682b44e78f90441433977fb639977e0fbd1f6b0e55b54a752d997283a9897  EVENT_PROCESSING_SPECIFICATION.md
+547c93b9066152448a89bf08c44e571b3cbb972f156383ea9eefbc43b61d4080  ISOLATION_AND_DETERMINISM_TEST_REPORT.md
+e402a2b364004d39fcf72ecdc27cc4c6109f9380ffae1d9a3bc75baf686a5124  PREVIOUS_STAGES_IMMUTABILITY_REPORT.txt
+f4428ffd31ec8056de42fab5dacfe09c51233ffbd39aae4b204baea15cce46c4  README_STAGE_H3.md
+2aa48de3bfb77271bf9bfb826dfdb8a4340e9140eec30f6d8c44525896921561  RUNTIME_API_SPECIFICATION.md
+1bd93aa8db90478357e35310dbb61923666ee60e459bb86941d01749001697d7  SAFETY_REPORT.md
+fdc49270243542e983b78a06d481dd58fc662db504fac3a9f680b7debc338583  STATE_AND_LIFECYCLE_SPECIFICATION.md
+8fa076d1d7636782c198ec253258f91448dddec7c19b5dd16233b218ffb4c9a1  TARGETED_CORRECTIONS_REPORT.md
+e3b3b19eeffaf35881a2e33288328bd43bd2112818a35f44db73473751cc48e9  TEST_RESULTS_H3_CORRECTIONS.txt
+a2fadebd60f272d71034ce4ba5d349d12030ecaf6299e335997dc67768a5d202  TEST_RUN_INSTRUCTIONS.md
 dc2328f2550aa069a699099bf6162fe282c29b9d6e1729c5ab9d31269eaac4c2  runtime_test_blocks/__init__.py
 3e934543a7b41959ee58c911b2257bb3110b913220f30519245d041200f24925  runtime_test_blocks/data/runtime_test_fixture_catalog_v1.json
 2e02b921bb608000b3de5fef6d94fdca170842af2e679416880aae24f7bafe7b  runtime_test_blocks/technical.py
-ff2ede03541290764b638d1a9e74238e6f227deb4d3b8bc49c20e3044de5fd65  strategy_runtime/__init__.py
+f9a3a3bdfa00c8e65e815792873e7a375ae3aa366b68bf85e7d80f502cb8c107  strategy_runtime/__init__.py
 d36b71af6f217c32b020fee56331897eaae8decb5c23b9338ee75451f77b7800  strategy_runtime/blocks.py
-8429023b7413d0a57ede70b04bb79fc6ffd78be8ca724b99fc10ffd4b22d177e  strategy_runtime/errors.py
-d6b3a8684af9f62bedf325fa2a143e2ee33fe86985b8c4e80ab8d3acea31aee2  strategy_runtime/events.py
+1329667b48cfc506bbcabc619eb6e1654bab7346e29df269cda2a12a4b4376a3  strategy_runtime/errors.py
+d0d6d1197ea4e03f0a98dcee9a4237e814372ec72f129bf6e67a45d590b6df19  strategy_runtime/events.py
 1a00ca776300017f76ec77fa99d98f4a8245165d7ac87fd96dcf2819efda7e5b  strategy_runtime/identity.py
-b801013ceeaaa3a2aeb85b6cf44cf2ee7cfa15f23b0dcda67668ad78033da420  strategy_runtime/instance.py
-8bc6245a948d7823a315108abe8c15719b919dbc2e0021a40198073833121358  strategy_runtime/lifecycle.py
+48bff636e42a826b12dcba47bc24e7b09164beffb65f5790089a822421a36303  strategy_runtime/instance.py
+8164e0c4447e7e21a81c5fd968078dfe92cfbd3d50fdc8c9f410d2d8f71a41cb  strategy_runtime/lifecycle.py
 8da1a5dc0b40c49f1b7044430b4c56a770692723bddbe8fce2656f1bc5ef2f47  strategy_runtime/manager.py
 17a19bef5cb2a49e467bbe98fc9167728ba2a1b2ac8a35523323deadd10175ed  strategy_runtime/persistence.py
-0f8e83277b90de37284789b25ff1d31144fbb34fa627caba437de42f83dff355  strategy_runtime/state.py
+312dd9aa8511dfb6de89a1278151ad339a2aba118199c4b462c34c427d3225a6  strategy_runtime/state.py
 d18700bb23731e1bafe63697d5442d70615938b5c0778127e38b2043212cda99  tests/conftest.py
 97361c07c7ebcd9f29c26a1f5e2b4b5d3637e488cb86eada212f710efd03ecf6  tests/h3_test_fixtures.py
 4ac58eb1c8d495fd7599e6eb62d2ffc95956f070599b15c326678a7c07fcbad9  tests/test_a_identity.py
-c3cc12a6bf6ece490f44d11f2292cbb430ad64e349909c8755df7151c3a3a7aa  tests/test_b_lifecycle.py
-f37dbfcd7939e0e8306f241f7212e06dd5a689d7cb4c8c4604c6dfade50525a2  tests/test_c_events.py
-c4accf6ce316522f9c0a0042a9c5ba23b312302c04ae30127bde585975ce55d7  tests/test_d_state.py
+50994ddf6515085f453aa0a654b3f3ac5b3a5599e7ed22ccecf181a3129aa6a8  tests/test_b_lifecycle.py
+14027a22defaeadf5b6cc99c2f61cce4ac67dd404b5724fe32db037bae2f23a7  tests/test_c_events.py
+223139d5328944019f61e725e7dcb6eeeed7c87e2dec7b21d7b10546e6123539  tests/test_d_state.py
 1c58e4f26ea59107fb825a12342248a3d2150bd2725fa0f1c8c2321d95bcfb5e  tests/test_e_registry.py
-41ef094b8bf6e1d11ad5a992169c66eccb3a17cc0d94beb77d289114846b4ec8  tests/test_f_isolation.py
-9736cc1ea63b5cc30614b1d3806518215f0122e31ffd375d0e00b7388855335c  tests/test_g_determinism.py
-b9304dd114f4a4ea3e6d3e8f759989956d7cf083a95fbbdf1c55d943dfd2e725  tests/test_h_safety.py
+1f918a36198ef3eabf676d662ee0333850bc3f49c647b34b804938ffe266d73f  tests/test_f_isolation.py
+f7d5f7daac742ff8743f2b1253c4ae75b11499d25ceda7ed83747f0ad488e52f  tests/test_g_determinism.py
+9899d007d6d4a0d266a90001075a91fdffa99ca8375ffdaff09278b0e49acbec  tests/test_h_safety.py
 b6a954c15f211081086b51dde0b549baa57077a326eed2d8eb001b40c5b2ba18  tests/test_i_compat.py
-71278a61636cd137175c1688345726eaeaaff31a6c23f83b195a2fc51dcc79a4  tests/tests_helpers.py
+cc86a5cd4a8f2723d07c7c374a8c63175e8928f6e01fa325f81df79e310eafbd  tests/tests_helpers.py

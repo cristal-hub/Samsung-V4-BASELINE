@@ -1,14 +1,56 @@
-# SAMSUNG V4 — STAGE H.3 — README
+# SAMSUNG V4 — STAGE H.3 (точечные корректировки H.3.1) — README
 # STRATEGY RUNTIME
 ## Stateful, Isolated, Deterministic Strategy Execution Core
 
 Реализация универсального Strategy Runtime (ТЗ Stage H.3): механизм
 исполнения стратегических определений с управлением жизненным циклом и
-ИЗОЛИРОВАННЫМ состоянием экземпляров. Статус: РЕАЛИЗОВАНО И
-ПРОТЕСТИРОВАНО — 100 новых тестов H.3, все зелёные на Python 3.11.6 и
-3.12; полная регрессия принятой базы (H.2: 159 passed + 1 skipped,
-H.2.1: 58 passed, H.2.1.1: 30 passed) зелёная без изменений; файлы
-предыдущих этапов не изменены (SHA-256 до/после — ноль расхождений).
+ИЗОЛИРОВАННЫМ состоянием экземпляров.
+
+Статус: РЕАЛИЗОВАНО И ПРОТЕСТИРОВАНО — 146 тестов H.3 (включая 46
+новых/расширенных тестов корректировок H.3.1), все зелёные на Python
+3.11.6 и 3.12.16; полная регрессия принятой базы (H.2: 159 passed +
+1 skipped, H.2.1: 58 passed, H.2.1.1: 30 passed) зелёная без изменений;
+файлы предыдущих этапов не изменены (SHA-256 до/после — ноль
+расхождений).
+
+## H.3.1 — точечные корректировки перед приёмкой (этот пакет)
+
+База корректировок: исходный H.3 commit `bd6cd3b74e61382cfb2e6247a3d120a2f555c0e4`;
+принятая база H.2 — `4df57c1b0e5f3d2f126aa4f35f2826d93f0153bb` (НЕ изменена).
+Полный отчёт — TARGETED_CORRECTIONS_REPORT.md. Кратко:
+
+1. **Snapshot lifecycle validation** [ТЗ п. 1]: restore_snapshot строго
+   валидирует lifecycle_status snapshot; допустимы статусы-источники
+   INITIALIZED/ACTIVE/PAUSED; FAILED/COMPLETED — терминальные, их
+   восстановление (продолжение исполнения в обход) запрещено;
+   RESET/CREATED — запрещены (восстанавливать нечего/снимок невозможен);
+   цель restore — только заранее подготовленный INITIALIZED; lifecycle
+   экземпляра restore НЕ изменяет (никаких неявных переходов);
+   штатное восстановление ACTIVE snapshot сохранено.
+2. **Strengthened RuntimeState integrity** [ТЗ п. 2]: обязательные
+   состояния ВСЕХ stateful-блоков (состав = Definition + зарегистрированные
+   реализации); неизвестные block states и состояния stateless-блоков
+   отклоняются; все обязательные поля snapshot проверяются на наличие;
+   согласованность events_processed / processed_event_ids / last_event;
+   дубликаты event_id отклоняются ДО frozenset; типы и диапазоны всех
+   полей; любое нарушение — контролируемый StateIntegrityError, никогда
+   KeyError/TypeError.
+3. **RuntimeEvent привязан к execution_run_id** [ТЗ п. 3]: событие несёт
+   явную проверяемую привязку execution_run_id (source сохранён как
+   отдельная identity источника данных); событие одного прогона не
+   принимается экземпляром другого прогона даже при совпадающем
+   instrument_id (новая ошибка ExecutionRunMismatch); отказ не меняет
+   state/trace/state_version.
+4. **RESET_REQUESTED semantics** [ТЗ п. 4]: формально определён поток
+   событий (stream_epoch, поле события и поля состояния
+   event_stream_epoch); каждый сброс (API или событие) начинает НОВЫЙ
+   поток (epoch+1), курсор перезапускается с 1; повторная доставка того
+   же RESET_REQUESTED отклоняется (жизненным циклом или по epoch);
+   неоднозначность «старой»/«новой» последовательности исключена;
+   детерминизм сохранён (epoch — детерминированная функция сбросов).
+5. **Формат**: schema состояния/snapshot подняты до v2 (добавлено
+   обязательное поле event_stream_epoch); автоматической миграции v1->v2
+   нет (fail-closed, StateVersionMismatch).
 
 Ограничения этапа соблюдены полностью: READ ONLY BASELINE; ни одного
 изменения H.1, H.1.1, H.2, H.2.1, H.2.1.1, G.2 и Stage E; ни сети, ни
@@ -69,7 +111,9 @@ Samsung_V4_STAGE_H3/SAMSUNG_V4_STAGE_H3_STRATEGY_RUNTIME/
 ├── COMPATIBILITY_REPORT.md                   (ТЗ §18.11)
 ├── PREVIOUS_STAGES_IMMUTABILITY_REPORT.txt   (ТЗ §18.13)
 ├── TEST_RUN_INSTRUCTIONS.md                  (ТЗ §18.14)
-├── SHA256_MANIFEST.txt                       (ТЗ §18.12)
+├── SHA256_MANIFEST.txt                       (ТЗ §18.12, пересчитан)
+├── TARGETED_CORRECTIONS_REPORT.md            (отчёт о точечных изменениях H.3.1)
+├── TEST_RESULTS_H3_CORRECTIONS.txt           (полные результаты прогонов)
 ├── strategy_runtime/                         (исходный код Runtime)
 │   ├── __init__.py, errors.py, identity.py, lifecycle.py,
 │   ├── events.py, state.py, blocks.py, instance.py,
@@ -77,7 +121,7 @@ Samsung_V4_STAGE_H3/SAMSUNG_V4_STAGE_H3_STRATEGY_RUNTIME/
 ├── runtime_test_blocks/                      (технические тестовые блоки)
 │   ├── __init__.py, technical.py
 │   └── data/runtime_test_fixture_catalog_v1.json
-└── tests/                                    (100 тестов H.3)
+└── tests/                                    (146 тестов H.3)
     ├── conftest.py (fail-closed гейт интеграции), h3_test_fixtures.py,
     ├── tests_helpers.py,
     ├── test_a_identity.py, test_b_lifecycle.py, test_c_events.py,
@@ -97,18 +141,22 @@ Samsung_V4_STAGE_H3/SAMSUNG_V4_STAGE_H3_STRATEGY_RUNTIME/
    (verify_passport H.2), профиль (validate_profile H.2), исполнимость
    КАЖДОГО блока definition и уникальность identity, после чего
    создаёт RuntimeInstance в статусе CREATED.
-4. `initialize()` создаёт свежее состояние (state_version=1);
-   `start()` разрешает обработку событий (ACTIVE).
+4. `initialize()` создаёт свежее состояние (state_version=1,
+   event_stream_epoch=1); `start()` разрешает обработку событий (ACTIVE).
 5. `process_event(event)` — детерминированная ТРАНЗАКЦИЯ: проверки
-   (инструмент, дедуп event_id, непрерывность sequence_number,
-   монотонность event_time, payload-схема) -> исполнение ВСЕХ блоков
-   -> сборка НОВОГО иммутабельного состояния -> фиксация. Любая
-   ошибка оставляет состояние ровно прежним.
+   (инструмент, [H.3.1] execution_run, [H.3.1] текущий поток stream_epoch,
+   дедуп event_id, непрерывность sequence_number, монотонность
+   event_time, payload-схема) -> исполнение ВСЕХ блоков -> сборка
+   НОВОГО иммутабельного состояния -> фиксация. Любая ошибка оставляет
+   состояние ровно прежним.
 6. `snapshot()` отдаёт read-only замороженный конверт со штампом
-   content_sha256; восстановление — только в экземпляр с ТОЙ ЖЕ
-   identity и только из совместимого/целостного snapshot.
+   content_sha256; восстановление — только в подготовленный
+   (INITIALIZED) экземпляр с ТОЙ ЖЕ identity, из совместимого/целостного
+   snapshot ДОПУСТИМОГО статуса ([H.3.1] FAILED/COMPLETED не
+   восстанавливаются); lifecycle экземпляра не меняется.
 7. RESET (API или событие RESET_REQUESTED) пересоздаёт состояние,
-   продолжая state_version монотонно.
+   продолжая state_version монотонно и [H.3.1] начиная НОВЫЙ поток
+   событий (event_stream_epoch + 1; последовательность — с 1).
 
 ## 4. Главные гарантии (проверены тестами)
 

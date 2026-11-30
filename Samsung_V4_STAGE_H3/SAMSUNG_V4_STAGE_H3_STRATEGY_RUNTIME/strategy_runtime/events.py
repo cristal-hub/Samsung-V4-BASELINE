@@ -1,9 +1,20 @@
 # strategy_runtime/events.py
-# SAMSUNG V4 — NEW STRATEGY ENGINE. STAGE H.3.
+# SAMSUNG V4 — NEW STRATEGY ENGINE. STAGE H.3 (точечные корректировки
+# перед приёмкой — H.3.1).
 # STRATEGY RUNTIME — контракт нормализованного рыночного события.
 #
-# КОНТРАКТ (ТЗ H.3 §6): event_id, event_type, instrument_id, event_time,
-# sequence_number, payload, source/run identity. Минимальный набор типов:
+# КОНТРАКТ (ТЗ H.3 §6, усилен корректировками H.3.1):
+#   event_id, event_type, instrument_id, event_time, sequence_number,
+#   payload, source (identity ИСТОЧНИКА данных), execution_run_id
+#   (явная проверяемая привязка события к execution run — корректировка
+#   H.3.1: событие одного прогона не принимается экземпляром другого
+#   прогона даже при совпадающем instrument_id), stream_epoch
+#   (принадлежность события потоку событий; после каждого сброса
+#   — API reset() или RESET_REQUESTED — начинается НОВЫЙ поток с
+#   epoch+1, курсор последовательности перезапускается с 1 —
+#   корректировка H.3.1, устраняет неоднозначность «старой» и «новой»
+#   последовательности событий).
+# Минимальный набор типов:
 #   MARKET_DATA_UPDATE — нормализованное обновление цены (тик/котировка);
 #   BAR_CLOSED         — событие закрытия бара (основной шаг исполнения);
 #   SESSION_STARTED    — открытие торговой сессии;
@@ -22,7 +33,14 @@
 #
 # ПОЛИТИКИ (ТЗ H.3 §6, реализуются в RuntimeInstance.process_event):
 #   * проверка принадлежности события инструменту (InstrumentMismatch);
-#   * проверка непрерывности sequence_number (OutOfOrderEvent);
+#   * проверка привязки события к execution run экземпляра
+#     (ExecutionRunMismatch, корректировка H.3.1);
+#   * проверка принадлежности события ТЕКУЩЕМУ потоку
+#     (event.stream_epoch == state.event_stream_epoch; нарушение —
+#     OutOfOrderEvent: событие чужого/устаревшего потока молча не
+#     принимается, корректировка H.3.1);
+#   * проверка непрерывности sequence_number ВНУТРИ потока
+#     (OutOfOrderEvent);
 #   * контроль повторной доставки event_id (DuplicateEvent);
 #   * контроль временного порядка: event_time обязана быть НЕ МЕНЬШЕ
 #     времени предыдущего обработанного события (немонотонность —
@@ -45,7 +63,7 @@ from typing import Any, Mapping
 
 from validators.canonical import validate_json_value
 from validators.immutability import deep_freeze, jsonable_copy
-from validators.ids import require_id, require_iso_utc
+from validators.ids import ID_PATTERN, require_id, require_iso_utc
 
 from .errors import InvalidEvent
 
@@ -113,6 +131,16 @@ def _validate_price(value: Any, where: str) -> float:
 
 
 def _validate_bar(bar: Any, where: str) -> None:
+    validate_bar_payload(bar, where)
+
+
+def validate_bar_payload(bar: Any, where: str) -> None:
+    """Строгая проверка свечи (публичная; используется и состоянием).
+
+    Единая схема свечи для события BAR_CLOSED и для last_bar в
+    snapshot-состоянии (корректировка H.3.1: состояние проверяется теми
+    же правилами, что и источник значения).
+    """
     if not isinstance(bar, Mapping):
         raise InvalidEvent(
             f"{where}: ожидается отображение свечи; получено "
@@ -146,6 +174,11 @@ def _validate_bar(bar: Any, where: str) -> None:
             f"close={closes!r})")
 
 
+def validate_price_value(value: Any, where: str) -> float:
+    """Строгая проверка цены (публичная; используется и состоянием)."""
+    return _validate_price(value, where)
+
+
 @dataclass(frozen=True)
 class RuntimeEvent:
     """Иммутабельное нормализованное событие (контракт ТЗ H.3 §6).
@@ -153,6 +186,12 @@ class RuntimeEvent:
     Создание — через from_mapping (строгая валидация, fail-closed);
     payload хранится рекурсивно замороженным, внешние ссылки не
     разделяются с событием.
+
+    execution_run_id — проверяемая привязка события к execution run
+    (корректировка H.3.1); source — ОТДЕЛЬНАЯ identity источника
+    данных (метка фида/источника, не участвует в проверке прогона).
+    stream_epoch — поток событий: события одного прогона нумеруются
+    потоками; после сброса поток сменяется (epoch+1).
     """
 
     event_id: str
@@ -162,6 +201,8 @@ class RuntimeEvent:
     sequence_number: int
     payload: Mapping[str, Any]
     source: str
+    execution_run_id: str
+    stream_epoch: int
 
     def as_dict(self) -> "dict[str, Any]":
         """Независимая JSON-совместимая копия события."""
@@ -173,6 +214,8 @@ class RuntimeEvent:
             "sequence_number": self.sequence_number,
             "payload": jsonable_copy(self.payload),
             "source": self.source,
+            "execution_run_id": self.execution_run_id,
+            "stream_epoch": self.stream_epoch,
         }
 
     # --- строгая сборка ------------------------------------------------------
@@ -190,7 +233,8 @@ class RuntimeEvent:
                 f"{type(mapping).__name__}")
         event_keys = frozenset({
             "event_id", "event_type", "instrument_id", "event_time",
-            "sequence_number", "payload", "source",
+            "sequence_number", "payload", "source", "execution_run_id",
+            "stream_epoch",
         })
         unknown = sorted(set(mapping.keys()) - event_keys)
         if unknown:
@@ -198,7 +242,8 @@ class RuntimeEvent:
                 "event: неизвестные ключи (fail-closed): "
                 + ", ".join(unknown))
         for key in ("event_id", "event_type", "instrument_id",
-                    "event_time", "sequence_number", "payload", "source"):
+                    "event_time", "sequence_number", "payload", "source",
+                    "execution_run_id", "stream_epoch"):
             if key not in mapping:
                 raise InvalidEvent(f"event: отсутствует '{key}'")
 
@@ -245,8 +290,28 @@ class RuntimeEvent:
                 len(source) > 128:
             raise InvalidEvent(
                 "source: ожидается непустая строка до 128 символов "
-                "(identity источника/прогона); получено "
+                "(identity ИСТОЧНИКА данных); получено "
                 f"{source!r}")
+
+        # Явная проверяемая привязка события к execution run
+        # (корректировка H.3.1): тот же формат, что и identity
+        # экземпляра (snake_case, validators.ids.ID_PATTERN).
+        execution_run_id = mapping["execution_run_id"]
+        if not isinstance(execution_run_id, str) or \
+                not ID_PATTERN.match(execution_run_id):
+            raise InvalidEvent(
+                "execution_run_id: ожидается snake_case идентификатор "
+                "^[a-z][a-z0-9_]{2,63}$ (проверяемая привязка события "
+                f"к execution run); получено {execution_run_id!r}")
+
+        # Поток событий (корректировка H.3.1): нумерация потоков
+        # начинается с 1; после сброса поток сменяется (epoch+1).
+        stream_epoch = mapping["stream_epoch"]
+        if isinstance(stream_epoch, bool) or \
+                not isinstance(stream_epoch, int) or stream_epoch < 1:
+            raise InvalidEvent(
+                "stream_epoch: ожидается целое число >= 1 (bool "
+                f"запрещён); получено {stream_epoch!r}")
 
         payload = mapping["payload"]
         if not isinstance(payload, Mapping):
@@ -285,14 +350,19 @@ class RuntimeEvent:
             sequence_number=sequence_number,
             payload=deep_freeze(dict(payload)),
             source=source,
+            execution_run_id=execution_run_id,
+            stream_epoch=stream_epoch,
         )
 
 
 def make_event(event_id: str, event_type: RuntimeEventType,
                instrument_id: str, event_time: str, sequence_number: int,
-               payload: Any, source: str) -> RuntimeEvent:
+               payload: Any, source: str, execution_run_id: str,
+               stream_epoch: int) -> RuntimeEvent:
     """Удобный конструктор события (эквивалент from_mapping).
 
+    execution_run_id и stream_epoch ОБЯЗАТЕЛЬНЫ (корректировка H.3.1):
+    событие создаётся сразу привязанным к своему прогону и потоку.
     payload передаётся как есть: валидация (в том числе отказ
     не-отображениям) выполняется в RuntimeEvent.from_mapping.
     """
@@ -304,4 +374,6 @@ def make_event(event_id: str, event_type: RuntimeEventType,
         "sequence_number": sequence_number,
         "payload": payload,
         "source": source,
+        "execution_run_id": execution_run_id,
+        "stream_epoch": stream_epoch,
     })

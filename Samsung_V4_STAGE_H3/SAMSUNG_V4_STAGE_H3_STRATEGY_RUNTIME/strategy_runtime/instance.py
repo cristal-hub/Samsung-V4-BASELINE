@@ -1,5 +1,6 @@
 # strategy_runtime/instance.py
-# SAMSUNG V4 — NEW STRATEGY ENGINE. STAGE H.3.
+# SAMSUNG V4 — NEW STRATEGY ENGINE. STAGE H.3 (точечные корректировки
+# перед приёмкой — H.3.1).
 # STRATEGY RUNTIME — Runtime Instance: исполнение одного экземпляра
 # стратегии с изолированным состоянием.
 #
@@ -13,15 +14,31 @@
 #     блоки события успешны и состояние переключается на новый
 #     объект, либо состояние остаётся ровно прежним;
 #   * выдаёт read-only snapshot; восстанавливает состояние только из
-#     совместимого и целостного snapshot;
+#     совместимого и целостного snapshot ДОПУСТИМОГО статуса
+#     (политика восстановления H.3.1 — см. lifecycle.py: цель —
+#     заранее подготовленный INITIALIZED; допустимы snapshot статусов
+#     INITIALIZED/ACTIVE/PAUSED; FAILED/COMPLETED/RESET/CREATED —
+#     контролируемый отказ, обход терминальных статусов невозможен;
+#     restore НИКОГДА не изменяет lifecycle_status экземпляра);
 #   * ведёт append-only журнал исполнения (execution trace).
+#
+# ПРИВЯЗКА СОБЫТИЙ (корректировки H.3.1):
+#   * каждое событие несёт execution_run_id; экземпляр принимает
+#     события только СВОЕГО прогона (ExecutionRunMismatch), даже при
+#     совпадающем instrument_id;
+#   * каждое событие несёт stream_epoch; экземпляр принимает события
+#     только ТЕКУЩЕГО потока state.event_stream_epoch (событие
+#     устаревшего или опережающего потока — OutOfOrderEvent); после
+#     КАЖДОГО сброса (API reset() или RESET_REQUESTED) поток
+#     сменяется (epoch+1), курсор последовательности перезапускается
+#     с 1 внутри нового потока.
 #
 # FAIL-CLOSED (ТЗ H.3 §10):
 #   * InvalidEvent/DuplicateEvent/OutOfOrderEvent/InstrumentMismatch/
-#     BlockExecutionError — событие отклоняется, состояние НЕ меняется,
-#     экземпляр остаётся ACTIVE (повторная доставка того же event_id
-#     разрешена после устранения причины: событие не помечено
-#     обработанным);
+#     ExecutionRunMismatch/BlockExecutionError — событие отклоняется,
+#     состояние НЕ меняется, экземпляр остаётся ACTIVE (повторная
+#     доставка того же event_id разрешена после устранения причины:
+#     событие не помечено обработанным);
 #   * StateIntegrityError — экземпляр немедленно переводится в FAILED;
 #     продолжение исполнения после нарушения целостности запрещено;
 #   * обработка событий допускается ТОЛЬКО в статусе ACTIVE.
@@ -51,11 +68,12 @@ from .blocks import (
 from .errors import (
     BlockExecutionError,
     DefinitionProfileMismatch,
+    DuplicateEvent,
+    ExecutionRunMismatch,
     InvalidEvent,
     InvalidLifecycleTransition,
     InstrumentMismatch,
     OutOfOrderEvent,
-    DuplicateEvent,
     StateIntegrityError,
     UnsupportedBlock,
 )
@@ -70,6 +88,9 @@ from .lifecycle import (
     OP_RESET,
     OP_RESUME,
     OP_START,
+    RESTORE_TARGET_STATUS,
+    SNAPSHOT_STATUSES_RESTORE_ALLOWED,
+    SNAPSHOT_STATUSES_RESTORE_FORBIDDEN,
     transition,
 )
 from .state import (
@@ -82,13 +103,19 @@ from .state import (
 
 @dataclass(frozen=True)
 class EventProcessingResult:
-    """Нормализованный итог обработки одного события (иммутабельный)."""
+    """Нормализованный итог обработки одного события (иммутабельный).
+
+    stream_epoch — поток, В КОТОРОМ событие обработано (для обычного
+    события — текущий поток экземпляра; для RESET_REQUESTED — НОВЫЙ
+    поток, начавшийся сбросом).
+    """
 
     kind: str                       # "event" | "reset"
     event_id: str
     event_type: str
     sequence_number: int
     state_version_after: int
+    stream_epoch: int
     block_outputs: Mapping[str, Mapping[str, Any]]
 
 
@@ -132,6 +159,7 @@ class RuntimeInstance:
         self._fail_reason: Optional[str] = None
         self._instance_ids: Tuple[str, ...] = tuple(
             block.instance_id for block in definition.blocks)
+        self._stateful_ids: Tuple[str, ...] = ()
         self._executors: "Dict[str, BlockExecutor]" = {}
         self._block_params = self._resolve_block_params()
 
@@ -223,9 +251,11 @@ class RuntimeInstance:
 
         Каждый блок definition обязан иметь зарегистрированную
         реализацию, совместимую со спецификацией; SPECIFIED ONLY блоки
-        отклоняются UnsupportedBlock.
+        отклоняются UnsupportedBlock. Попутно фиксируется набор
+        STATEFUL-блоков (обязательные состояния, корректировка H.3.1).
         """
         executors: "Dict[str, BlockExecutor]" = {}
+        stateful_ids: "list[str]" = []
         for block in self._definition.blocks:
             executor = self._executive_registry.require(
                 block.block_id, block.block_version)
@@ -238,10 +268,18 @@ class RuntimeInstance:
                     f"не предоставляет параметры {missing} (привязки "
                     "параметров обязаны покрывать контракт блока)")
             executors[block.instance_id] = executor
+            if executor.stateful:
+                stateful_ids.append(block.instance_id)
+        self._stateful_ids = tuple(stateful_ids)
         return executors
 
     def initialize(self) -> None:
-        """CREATED|RESET -> INITIALIZED: создание свежего состояния."""
+        """CREATED|RESET -> INITIALIZED: создание свежего состояния.
+
+        Поток событий: CREATED — первый поток (epoch=1); RESET — поток
+        сохраняется (он уже увеличен выполненным сбросом; корректировка
+        H.3.1).
+        """
         previous_status = self._status
         target = self._require_transition(OP_INITIALIZE)
         self._executors = self._resolve_executors()
@@ -254,13 +292,17 @@ class RuntimeInstance:
         if previous_status is LifecycleStatus.RESET:
             new_version = self._state.state_version + 1 \
                 if self._state is not None else 1
+            new_epoch = self._state.event_stream_epoch \
+                if self._state is not None else 1
         else:
             new_version = 1
+            new_epoch = 1
         self._state = RuntimeState(
             state_version=new_version,
+            event_stream_epoch=new_epoch,
             block_states=initial_states,
         )
-        self._state.integrity_check(self._instance_ids)
+        self._state.integrity_check(self._instance_ids, self._stateful_ids)
         self._trace = ()
         self._status = target
 
@@ -299,7 +341,9 @@ class RuntimeInstance:
         Состояние пересоздаётся ЗАНОВО (накопленное теряется),
         state_version продолжает монотонно (+1), журнал событий
         очищается; в новом журнале остаётся единственная запись о
-        выполненном сбросе (аудит операции).
+        выполненном сбросе (аудит операции). Поток событий сменяется
+        (event_stream_epoch + 1): события прежнего потока после сброса
+        не принимаются (корректировка H.3.1).
         """
         target = self._require_transition(OP_RESET)
         self._executors = self._resolve_executors()
@@ -311,15 +355,19 @@ class RuntimeInstance:
                     executor.make_initial_state()
         previous_version = self._state.state_version \
             if self._state is not None else 0
+        previous_epoch = self._state.event_stream_epoch \
+            if self._state is not None else 1
         self._state = RuntimeState(
             state_version=previous_version + 1,
+            event_stream_epoch=previous_epoch + 1,
             block_states=initial_states,
         )
-        self._state.integrity_check(self._instance_ids)
+        self._state.integrity_check(self._instance_ids, self._stateful_ids)
         self._trace = ({
             "kind": "reset",
             "trigger": "api",
             "state_version_after": self._state.state_version,
+            "stream_epoch_after": self._state.event_stream_epoch,
         },)
         self._status = target
 
@@ -329,9 +377,11 @@ class RuntimeInstance:
         """Детерминированная транзакционная обработка события.
 
         Допустимо ТОЛЬКО в статусе ACTIVE; событие обязано принадлежать
-        инструменту экземпляра, иметь непрерывную последовательность,
-        немонотонно убывающее время и уникальный event_id. Любое
-        отклонение оставляет состояние ровно прежним.
+        инструменту экземпляра, ЕГО ПРОГОНУ (execution_run_id) и
+        ТЕКУЩЕМУ потоку событий (stream_epoch), иметь непрерывную
+        последовательность внутри потока, немонотонно убывающее время
+        и уникальный event_id. Любое отклонение оставляет состояние
+        ровно прежним (state, trace, state_version).
         """
         if self._status is not LifecycleStatus.ACTIVE:
             raise InvalidLifecycleTransition(
@@ -348,11 +398,33 @@ class RuntimeInstance:
                 f"{event.instrument_id!r} не совпадает с инструментом "
                 f"экземпляра {self._identity.instrument_id!r} (события "
                 "чужого инструмента не обрабатываются)")
+        # Привязка события к execution run (корректировка H.3.1):
+        # событие одного прогона не принимается экземпляром другого
+        # прогона даже при совпадающем instrument_id.
+        if event.execution_run_id != self._identity.execution_run_id:
+            raise ExecutionRunMismatch(
+                f"event {event.event_id!r}: execution_run_id "
+                f"{event.execution_run_id!r} не совпадает с прогоном "
+                f"экземпляра {self._identity.execution_run_id!r} "
+                "(события чужого execution run не обрабатываются даже "
+                "при совпадающем instrument_id)")
         state = self._state
         if state is None:
             raise StateIntegrityError(
                 "process_event: состояние отсутствует (экземпляр не "
                 "инициализирован) — исполнение невозможно")
+        # Принадлежность ТЕКУЩЕМУ потоку событий (корректировка H.3.1):
+        # событие устаревшего/опережающего потока молча не принимается;
+        # неоднозначность «старой» и «новой» последовательности после
+        # сброса исключена: событие старого потока отклоняется, даже
+        # если его sequence_number совпадает с ожидаемым.
+        if event.stream_epoch != state.event_stream_epoch:
+            raise OutOfOrderEvent(
+                f"event {event.event_id!r}: stream_epoch "
+                f"{event.stream_epoch} не совпадает с текущим потоком "
+                f"{state.event_stream_epoch} (событие устаревшего или "
+                "опережающего потока событий; после сброса поток "
+                "сменяется, события прежнего потока не принимаются)")
         if event.event_id in state.processed_event_ids:
             raise DuplicateEvent(
                 f"event_id {event.event_id!r} уже был обработан "
@@ -416,7 +488,7 @@ class RuntimeInstance:
             last_bar=last_bar,
         )
         try:
-            new_state.integrity_check(self._instance_ids)
+            new_state.integrity_check(self._instance_ids, self._stateful_ids)
         except StateIntegrityError:
             # Fail-closed: экземпляр немедленно переводится в FAILED;
             # прежнее состояние не было заменено (ошибка возникла на
@@ -433,6 +505,7 @@ class RuntimeInstance:
             "sequence_number": event.sequence_number,
             "event_time": event.event_time,
             "source": event.source,
+            "stream_epoch": state.event_stream_epoch,
             "state_version_after": new_state.state_version,
             "block_outputs": jsonable_copy(dict(block_outputs)),
         },)
@@ -442,6 +515,7 @@ class RuntimeInstance:
             event_type=event.event_type.value,
             sequence_number=event.sequence_number,
             state_version_after=new_state.state_version,
+            stream_epoch=new_state.event_stream_epoch,
             block_outputs=deep_freeze(
                 {key: dict(value) for key, value in
                  block_outputs.items()}),
@@ -449,7 +523,24 @@ class RuntimeInstance:
 
     def _process_reset_event(self, event: RuntimeEvent) \
             -> EventProcessingResult:
-        """RESET_REQUESTED: контролируемый сброс событием (из ACTIVE)."""
+        """RESET_REQUESTED: контролируемый сброс событием (из ACTIVE).
+
+        СЕМАНТИКА ПОТОКА СОБЫТИЙ (корректировка H.3.1):
+          * сам RESET_REQUESTED принадлежит СТАРОМУ потоку (его
+            stream_epoch проверен вызывающим кодом и равен текущему);
+          * сброс ЗАВЕРШАЕТ старый поток и начинает новый:
+            event_stream_epoch + 1;
+          * курсор последовательности перезапускается: в новом потоке
+            первое событие обязано иметь sequence_number == 1
+            (счётчики events_processed/processed_event_ids/last_event
+            обнулены вместе с накопленным состоянием);
+          * события СТАРОГО потока (в том числе повторная доставка
+            того же RESET_REQUESTED) после сброса отклоняются по
+            stream_epoch (OutOfOrderEvent) — неоднозначность «старой»
+            и «новой» последовательности исключена;
+          * экземпляр переходит в статус RESET (явный переход таблицы
+            жизненного цикла); продолжение — initialize() + start().
+        """
         state = self._state
         self._executors = self._resolve_executors()
         initial_states: "Dict[str, Mapping[str, Any]]" = {}
@@ -460,9 +551,10 @@ class RuntimeInstance:
                     executor.make_initial_state()
         new_state = state.with_reset(
             new_state_version=state.state_version + 1,
+            new_stream_epoch=state.event_stream_epoch + 1,
             block_initial_states=initial_states,
         )
-        new_state.integrity_check(self._instance_ids)
+        new_state.integrity_check(self._instance_ids, self._stateful_ids)
         self._state = new_state
         self._status = transition(self._status, OP_RESET)
         self._trace = ({
@@ -471,6 +563,7 @@ class RuntimeInstance:
             "event_id": event.event_id,
             "sequence_number": event.sequence_number,
             "state_version_after": new_state.state_version,
+            "stream_epoch_after": new_state.event_stream_epoch,
         },)
         return EventProcessingResult(
             kind="reset",
@@ -478,6 +571,7 @@ class RuntimeInstance:
             event_type=event.event_type.value,
             sequence_number=event.sequence_number,
             state_version_after=new_state.state_version,
+            stream_epoch=new_state.event_stream_epoch,
             block_outputs={},
         )
 
@@ -569,23 +663,55 @@ class RuntimeInstance:
             self._identity.as_dict(), self._status.value, self._state)
 
     def restore_snapshot(self, envelope: Mapping[str, Any]) -> int:
-        """Восстановление состояния из snapshot (fail-closed).
+        """Восстановление состояния из snapshot (fail-closed, H.3.1).
 
-        Допустимо ТОЛЬКО в статусах INITIALIZED и RESET (до активации
-        или после сброса). Проверяются: формат конверта и штамп
-        целостности, identity экземпляра (включая definition_hash и
-        profile identity), версия схемы состояния, структура и
-        инварианты. Возвращает state_version восстановленного
-        состояния.
+        ПОЛИТИКА (см. lifecycle.py):
+          * цель — ЗАРАНЕЕ ПОДГОТОВЛЕННЫЙ экземпляр: только статус
+            INITIALIZED (CREATED -> initialize()); restore в RESET
+            отклоняется — единственный выход из RESET это initialize(),
+            который пересоздал бы состояние и отбросил восстановленное;
+          * допустимы snapshot статусов INITIALIZED/ACTIVE/PAUSED
+            (SNAPSHOT_STATUSES_RESTORE_ALLOWED); FAILED/COMPLETED —
+            терминальные статусы, восстановление их состояния в другой
+            экземпляр позволило бы продолжить исполнение в обход
+            терминального решения — контролируемый отказ;
+            RESET/CREATED — контролируемый отказ (восстанавливать
+            нечего/снимок невозможен);
+          * restore НИКОГДА не изменяет lifecycle_status экземпляра
+            (никаких неявных переходов): после restore владелец явно
+            вызывает start().
+
+        Проверяются: формат конверта и штамп целостности, статус
+        жизненного цикла источника (строго), identity экземпляра
+        (включая definition_hash и profile identity), версия схемы
+        состояния, структура, поля, типы, диапазоны, согласованность
+        курсора и обязательные состояния stateful-блоков.
+        Возвращает state_version восстановленного состояния.
         """
-        if self._status not in (LifecycleStatus.INITIALIZED,
-                                LifecycleStatus.RESET):
-            raise InvalidLifecycleTransition(
-                f"restore_snapshot: восстановление допускается только "
-                f"из INITIALIZED или RESET; текущий статус "
-                f"{self._status.value}")
-        identity_payload, state_payload = \
+        if self._status is not RESTORE_TARGET_STATUS:
+            if self._status is LifecycleStatus.RESET:
+                detail = ("restore_snapshot: экземпляр в статусе RESET — "
+                          "единственный выход из RESET это initialize(), "
+                          "который пересоздал бы состояние и отбросил "
+                          "восстановленное; вызовите initialize() и "
+                          "повторите restore")
+            else:
+                detail = ("restore_snapshot: восстановление допускается "
+                          "только в заранее подготовленный экземпляр "
+                          f"(статус {RESTORE_TARGET_STATUS.value}); "
+                          f"текущий статус {self._status.value}")
+            raise InvalidLifecycleTransition(detail)
+        identity_payload, snapshot_status, state_payload = \
             validate_snapshot_envelope(envelope)
+        if snapshot_status not in {
+                status.value
+                for status in SNAPSHOT_STATUSES_RESTORE_ALLOWED}:
+            reason = SNAPSHOT_STATUSES_RESTORE_FORBIDDEN.get(
+                LifecycleStatus(snapshot_status))
+            raise InvalidLifecycleTransition(
+                f"restore_snapshot: lifecycle_status snapshot "
+                f"{snapshot_status!r} не допустим для восстановления — "
+                f"{reason}")
         if identity_payload != self._identity.as_dict():
             raise StateIntegrityError(
                 "snapshot: identity не совпадает с identity экземпляра "
@@ -593,8 +719,9 @@ class RuntimeInstance:
                 "запрещено; проверяются runtime_instance_id, "
                 "instrument_id, execution_run_id, definition_hash, "
                 "profile identity)")
-        state = rebuild_state_from_payload(state_payload,
-                                           self._instance_ids)
+        self._executors = self._resolve_executors()
+        state = rebuild_state_from_payload(
+            state_payload, self._instance_ids, self._stateful_ids)
         self._state = state
         self._trace = ()
         return state.state_version

@@ -1,4 +1,4 @@
-# SAMSUNG V4 — STAGE H.3 — SAFETY REPORT
+# SAMSUNG V4 — STAGE H.3 (точечные корректировки H.3.1) — SAFETY REPORT
 # Безопасность: fail-closed, отсутствие торговых действий, границы scope
 
 ## 1. Вывод
@@ -9,15 +9,25 @@ Stage H.3 создаёт ТОЛЬКО универсальную инфраст�
 реальные деньги, оптимизация параметров, FORCE_TRADE. Это проверено
 автоматическими AST-тестами и ручным аудитом исходников.
 
-## 2. Fail-closed поведение (ТЗ H.3 §10, §15)
+[H.3.1] Точечные корректировки усилили fail-closed-поведение и НЕ
+добавили ни одной новой операции ввода-вывода, сетевого вызова,
+брокерской зависимости или торговой конструкции (AST-тесты
+test_h_safety.py повторно зелёные).
+
+## 2. Fail-closed поведение (ТЗ H.3 §10, §15; усилено H.3.1)
 
 | Свойство | Реализация | Тест |
 |---|---|---|
-| Каждая контролируемая ошибка не меняет состояние | проверки ДО коммита; состояние — frozen dataclass, коммит = замена ссылки после integrity_check | test_h_safety.py::test_every_controlled_error_leaves_state_unchanged (матрица 6 ошибок) |
+| Каждая контролируемая ошибка не меняет состояние | проверки ДО коммита; состояние — frozen dataclass, коммит = замена ссылки после integrity_check | test_h_safety.py::test_every_controlled_error_leaves_state_unchanged (матрица 6 ошибок: Duplicate, OutOfOrder, время, инструмент, [H.3.1] чужой execution run, сессия) |
+| [H.3.1] Событие чужого execution run не принимается | проверка execution_run_id события ДО дедупа/последовательности; ExecutionRunMismatch; state/trace/version не меняются | test_c_events.py::test_foreign_execution_run_rejected_same_instrument, test_f_isolation.py::test_event_of_one_run_not_accepted_by_other_run_instance |
+| [H.3.1] Событие устаревшего/опережающего потока не принимается | проверка stream_epoch против event_stream_epoch состояния; OutOfOrderEvent | test_c_events.py::test_stale_and_future_stream_events_rejected |
 | Ошибка блока — транзакционный отказ | исполнение всех блоков без коммита; BlockExecutionError не применяет обновления; событие не помечается обработанным | test_c_events.py::test_block_failure_leaves_state_unchanged |
 | Нарушение целостности → FAILED навсегда | StateIntegrityError при фиксации → transition(ACTIVE, fail) → FAILED; продолжение запрещено; восстановление только явным reset() | test_h_safety.py::test_integrity_violation_transitions_to_failed |
-| Повреждённые snapshot не принимаются | штамп content_sha256 + структура + identity + версия формата | test_d_state.py (5 негативных restore-тестов) |
-| Неявные переходы жизненного цикла невозможны | единственная таблица LIFECYCLE_TRANSITIONS; 34 запрещённые пары покрываются тестом | test_b_lifecycle.py::test_all_forbidden_transitions_rejected |
+| Повреждённые snapshot не принимаются | штамп content_sha256 + структура + identity + версия формата | test_d_state.py (расширенный набор негативных restore-тестов) |
+| [H.3.1] FAILED/COMPLETED snapshot не восстанавливаются | политика статусов-источников restore (FAILED/COMPLETED — терминальные; обход завершения/аварии невозможен); цель restore — только INITIALIZED; lifecycle не изменяется | test_d_state.py::test_restore_rejects_failed_snapshot_and_does_not_bypass (+ COMPLETED/RESET/CREATED/unknown-статус тесты) |
+| [H.3.1] Повреждённое/подменённое состояние не принимается | обязательные поля, обязательные состояния stateful-блоков, согласованность курсора, дубликаты event_id до frozenset, типы/диапазоны — всё до rebuild, контролируемые ошибки | test_d_state.py (тампер-матрица §«усиленная целостность») |
+| [H.3.1] Повторная доставка RESET_REQUESTED не проходит | после сброса — отказ жизненного цикла; после повторной активации — отказ по stream_epoch | test_c_events.py::test_duplicate_reset_requested_rejected_no_bypass |
+| Неявные переходы жизненного цикла невозможны | единственная таблица LIFECYCLE_TRANSITIONS; 34 запрещённые пары покрываются тестом; [H.3.1] restore не меняет lifecycle | test_b_lifecycle.py::test_all_forbidden_transitions_rejected, test_d_state.py::test_restore_does_not_change_lifecycle_status_implicitly |
 
 ## 3. Запрет торговых действий и запрещённого scope (ТЗ H.3 §14)
 

@@ -28,8 +28,16 @@ def canonical_event(sequence_number: int,
                     payload: "dict | None" = None, *,
                     event_id: "str | None" = None,
                     instrument_id: str = "sber",
+                    execution_run_id: str = "run_a",
+                    stream_epoch: int = 1,
                     source: str = "historical_feed_run_a",
                     event_time: "str | None" = None):
+    """Тестовая фабрика события (корректировка H.3.1).
+
+    Событие по умолчанию привязано к прогону run_a и потоку 1 —
+    identity дефолтного fixture-экземпляра conftest. События чужого
+    прогона/потока передаются ЯВНО (execution_run_id=/stream_epoch=).
+    """
     if event_type is None:
         event_type = RuntimeEventType.MARKET_DATA_UPDATE
     if payload is None:
@@ -46,6 +54,8 @@ def canonical_event(sequence_number: int,
         sequence_number=sequence_number,
         payload=dict(payload),
         source=source,
+        execution_run_id=execution_run_id,
+        stream_epoch=stream_epoch,
     )
 
 

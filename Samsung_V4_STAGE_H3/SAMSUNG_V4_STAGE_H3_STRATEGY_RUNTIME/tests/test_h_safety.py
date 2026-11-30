@@ -18,6 +18,7 @@ import os
 import pytest
 
 from strategy_runtime import (
+    ExecutionRunMismatch,
     InvalidEvent,
     InvalidLifecycleTransition,
     LifecycleStatus,
@@ -44,12 +45,12 @@ def test_integrity_violation_transitions_to_failed(
     original = state_module.RuntimeState.integrity_check
     calls = {"n": 0}
 
-    def failing_check(self, instance_ids):
+    def failing_check(*args, **kwargs):
         calls["n"] += 1
         if calls["n"] == 1:
             raise StateIntegrityError(
                 "симулированное нарушение инвариантов состояния")
-        return original(self, instance_ids)
+        return original(*args, **kwargs)
 
     monkeypatch.setattr(state_module.RuntimeState, "integrity_check",
                         failing_check)
@@ -60,11 +61,13 @@ def test_integrity_violation_transitions_to_failed(
     with pytest.raises(InvalidLifecycleTransition):
         instance.process_event(canonical_event(3, RuntimeEventType.MARKET_DATA_UPDATE, {"price": 102.0}))
     monkeypatch.undo()
-    # Восстановление только через reset (явная операция владельца).
+    # Восстановление только через reset (явная операция владельца);
+    # после reset поток сменён (epoch 2) — события доставляются в нём.
     instance.reset()
     instance.initialize()
     instance.start()
-    instance.process_event(canonical_event(1, RuntimeEventType.MARKET_DATA_UPDATE, {"price": 100.0}))
+    instance.process_event(canonical_event(1, RuntimeEventType.MARKET_DATA_UPDATE,
+                                           {"price": 100.0}, stream_epoch=2))
     assert instance.state_payload()["events_processed"] == 1
 
 
@@ -73,6 +76,7 @@ def test_every_controlled_error_leaves_state_unchanged(active_instance):
     экземпляра побитово равно состоянию до ошибки."""
     from strategy_runtime import (
         DuplicateEvent,
+        ExecutionRunMismatch,
         InstrumentMismatch,
         OutOfOrderEvent,
     )
@@ -85,6 +89,7 @@ def test_every_controlled_error_leaves_state_unchanged(active_instance):
         (OutOfOrderEvent, canonical_event(4, RuntimeEventType.MARKET_DATA_UPDATE, {"price": 102.0})),
         (OutOfOrderEvent, canonical_event(2, RuntimeEventType.MARKET_DATA_UPDATE, {"price": 103.0}, event_id="evt-late", event_time="2026-01-02T09:00:00Z")),
         (InstrumentMismatch, canonical_event(2, RuntimeEventType.MARKET_DATA_UPDATE, {"price": 104.0}, instrument_id="gazp")),
+        (ExecutionRunMismatch, canonical_event(2, RuntimeEventType.MARKET_DATA_UPDATE, {"price": 105.0}, execution_run_id="run_b", event_id="evt-other-run")),
         (InvalidEvent, canonical_event(2, RuntimeEventType.SESSION_ENDED, {})),
     ]
     for expected_error, event in error_events:
@@ -193,7 +198,9 @@ def test_no_order_execution_symbols_in_runtime_api():
 
 
 def test_error_surface_matches_contract():
-    """Обязательный минимум ошибок ТЗ H.3 §10 присутствует целиком."""
+    """Обязательный минимум ошибок ТЗ H.3 §10 присутствует целиком;
+    сверх минимума добавлены контролируемые ошибки расширений H.3
+    (ExecutiveBlockRegistrationError, ExecutionRunMismatch)."""
     from strategy_runtime import errors
     required = [
         "InvalidRuntimeIdentity",
@@ -212,6 +219,11 @@ def test_error_surface_matches_contract():
     for name in required:
         cls = getattr(errors, name, None)
         assert cls is not None, f"отсутствует ошибка {name}"
+        assert issubclass(cls, errors.StrategyRuntimeError)
+    # Расширения H.3 (не заменяют обязательный минимум).
+    for name in ("ExecutiveBlockRegistrationError", "ExecutionRunMismatch"):
+        cls = getattr(errors, name, None)
+        assert cls is not None, f"отсутствует ошибка расширения {name}"
         assert issubclass(cls, errors.StrategyRuntimeError)
 
 
